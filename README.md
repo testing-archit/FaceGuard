@@ -92,6 +92,12 @@ statistics disabled (`.streamlit/config.toml`).
 The **Batch photos** tab redacts many photos at once and returns a ZIP.
 Presets (Maximum privacy, Balanced, Fast) set several options together.
 
+The **Optical Flow Lab** page in the sidebar connects the Lucas–Kanade tracker
+to its underlying equations. Change movement, lighting and image texture to
+inspect spatial/temporal gradients, the brightness-constancy residual and the
+aperture problem. It is an interactive explanation; exports continue to use
+the production tracker in `core/tracking.py`.
+
 **Reset session** deletes the upload and every preview and export.
 
 ### Command line
