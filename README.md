@@ -187,6 +187,26 @@ FaceGuard also will not catch every face. Profile views, very small faces, heavy
 motion blur and partial occlusion all cause misses. Always review the preview
 before publishing.
 
+## Project documents
+
+Applications of AI (CSET381), team Pixel Guardians: Archit Gupta (S24CSEU1049)
+and Avni Saini (S24CSEU1037).
+
+| Document | File |
+|---|---|
+| Mini-project report (university template) | [`docs/FaceGuard_Mini_Project_Report.pdf`](docs/FaceGuard_Mini_Project_Report.pdf) |
+| Technical report | [`docs/FaceGuard_Project_Report.pdf`](docs/FaceGuard_Project_Report.pdf) |
+| Presentation | [`docs/FaceGuard_Presentation.pptx`](docs/FaceGuard_Presentation.pptx) |
+| IEEE-format paper | [`docs/FaceGuard_IEEE_Paper.pdf`](docs/FaceGuard_IEEE_Paper.pdf) (LaTeX source in `docs/paper/`) |
+
+## Dataset
+
+The evaluation data is generated, not downloaded, so no identifiable media is
+committed: `scripts/make_synthetic_clip.py` and `scripts/make_crossing_clip.py`
+build the two test clips with exact per-frame ground truth, and
+`scripts/fetch_samples.py` fetches the public OpenCV test photographs. The
+ground-truth boxes for those photos are in `data/ground_truth.json`.
+
 ## Project layout
 
 See `docs/ARCHITECTURE.md`.

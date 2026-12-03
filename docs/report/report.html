@@ -1,0 +1,665 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>FaceGuard: Project Report</title>
+<style>
+@page {
+  size: A4;
+  margin: 22mm 20mm 22mm 20mm;
+  @bottom-center { content: counter(page); font: 9pt "Helvetica Neue", Helvetica, sans-serif; color: #666; }
+  @top-right { content: "FaceGuard: Project Report"; font: 8.5pt "Helvetica Neue", Helvetica, sans-serif; color: #888; }
+}
+@page cover { margin: 0; @bottom-center { content: none; } @top-right { content: none; } }
+@page front { @top-right { content: none; } @bottom-center { content: counter(page, lower-roman); font: 9pt "Helvetica Neue", Helvetica, sans-serif; color: #666; } }
+
+html { font-family: Charter, Georgia, serif; font-size: 10.5pt; line-height: 1.5; color: #1b1b1b; }
+body { margin: 0; }
+h1, h2, h3, h4, th, .caption, .cover, .kpi, figcaption, .toc { font-family: "Helvetica Neue", Helvetica, Arial, sans-serif; }
+h1 { font-size: 19pt; color: #0f2a4a; margin: 0 0 6mm; padding-bottom: 2mm; border-bottom: 1.5pt solid #0f2a4a; page-break-before: always; string-set: chapter content(); }
+h1.nobreak { page-break-before: avoid; }
+h2 { font-size: 13pt; color: #0f2a4a; margin: 7mm 0 2mm; page-break-after: avoid; }
+h3 { font-size: 11pt; color: #22466e; margin: 5mm 0 1.5mm; page-break-after: avoid; }
+p { margin: 0 0 2.6mm; text-align: justify; hyphens: auto; }
+ul, ol { margin: 0 0 3mm; padding-left: 6mm; }
+li { margin-bottom: 1mm; }
+code { font-family: Menlo, "SF Mono", monospace; font-size: 8.8pt; background: #f1f3f6; padding: 0 1.2pt; border-radius: 2pt; }
+pre { font-family: Menlo, monospace; font-size: 8.3pt; background: #f4f6f9; border-left: 2pt solid #9fb3cc; padding: 2.5mm 3mm; line-height: 1.4; page-break-inside: avoid; white-space: pre-wrap; }
+table { border-collapse: collapse; width: 100%; margin: 2mm 0 1.5mm; font-size: 9pt; page-break-inside: avoid; }
+th { background: #0f2a4a; color: white; font-weight: 600; font-size: 8.6pt; text-align: left; padding: 1.6mm 2mm; }
+td { padding: 1.3mm 2mm; border-bottom: 0.5pt solid #d5dbe3; vertical-align: top; }
+tr:nth-child(even) td { background: #f7f9fb; }
+td.n, th.n { white-space: nowrap; text-align: right; font-variant-numeric: tabular-nums; }
+tr.hl td { background: #e6f0e6 !important; font-weight: 600; }
+.caption { font-size: 8.6pt; color: #555; margin: 0 0 4mm; }
+figure { margin: 4mm 0; page-break-inside: avoid; text-align: center; }
+figure img { max-width: 100%; }
+figcaption { font-size: 8.6pt; color: #555; margin-top: 1.5mm; text-align: left; }
+.two { display: flex; gap: 4mm; }
+.two figure { flex: 1; margin: 2mm 0; }
+.note { background: #fff7e6; border-left: 3pt solid #e0a100; padding: 2.5mm 3.5mm; margin: 3mm 0 4mm; font-size: 9.6pt; page-break-inside: avoid; }
+.note p:last-child { margin: 0; }
+.kpis { display: flex; gap: 3mm; margin: 4mm 0 5mm; }
+.kpi { flex: 1; border: 0.7pt solid #c9d3df; border-top: 3pt solid #0f2a4a; padding: 2.5mm 3mm; }
+.kpi b { display: block; font-size: 17pt; color: #0f2a4a; line-height: 1.15; }
+.kpi span { font-size: 8.2pt; color: #444; }
+
+/* cover */
+.cover { page: cover; height: 297mm; position: relative; background: #0f2a4a; color: white; }
+.cover .inner { position: absolute; left: 22mm; right: 22mm; top: 48mm; }
+.cover .course { font-size: 11pt; letter-spacing: 0.08em; text-transform: uppercase; color: #9fc0e6; }
+.cover .title { font-size: 40pt; font-weight: 700; margin: 8mm 0 3mm; }
+.cover .sub { font-size: 16pt; color: #dce8f5; line-height: 1.35; }
+.cover .rule { height: 2pt; width: 40mm; background: #f2a541; margin: 12mm 0; }
+.cover table { width: 160mm; font-size: 10.5pt; margin-top: 4mm; }
+.cover td { border: none; background: none !important; color: white; padding: 1.4mm 0; }
+.cover td:first-child { color: #9fc0e6; width: 38mm; }
+.cover .foot { position: absolute; left: 22mm; bottom: 22mm; font-size: 10pt; color: #9fc0e6; }
+
+.front { page: front; }
+.toc { font-size: 10.5pt; }
+.toc a { color: #1b1b1b; text-decoration: none; }
+.toc a::after { content: leader('.') target-counter(attr(href), page); }
+.toc li { list-style: none; margin: 1.6mm 0; }
+.toc ul { padding-left: 0; }
+.toc ul ul { padding-left: 7mm; font-size: 9.8pt; }
+a { color: #22466e; text-decoration: none; }
+.sig { display: flex; justify-content: space-between; margin-top: 20mm; font-family: "Helvetica Neue", Helvetica, sans-serif; font-size: 10pt; }
+.sig div { border-top: 0.7pt solid #333; width: 60mm; padding-top: 1.5mm; }
+.diagram { margin: 4mm 0; page-break-inside: avoid; }
+</style>
+</head>
+<body>
+
+<!-- ============ COVER ============ -->
+<section class="cover">
+  <div class="inner">
+    <div class="course">Applications of AI &nbsp;·&nbsp; CSET381 &nbsp;·&nbsp; Project Report</div>
+    <div class="title">FaceGuard</div>
+    <div class="sub">Offline face detection, tracking and redaction<br>for images and videos</div>
+    <div class="rule"></div>
+    <table>
+      <tr><td>Programme</td><td>B.Tech Computer Science &amp; Engineering (2023–27)</td></tr>
+      <tr><td>Institution</td><td>Bennett University</td></tr>
+      <tr><td>Submitted by</td><td>Archit Gupta &nbsp;(S24CSEU1049)<br>Avni Saini &nbsp;(S24CSEU1037)</td></tr>
+      <tr><td>Batch</td><td>12</td></tr>
+      <tr><td>Repository</td><td>github.com/testing-archit/FaceGuard</td></tr>
+    </table>
+  </div>
+  <div class="foot">December 2026</div>
+</section>
+
+<!-- ============ FRONT MATTER ============ -->
+<section class="front">
+<h1 class="nobreak" id="abstract">Abstract</h1>
+<p>FaceGuard is a local desktop tool that detects faces in photos and short videos, lets the user choose which faces to hide and correct the detector's misses, and exports a redacted copy. The core workflow needs no network access. It combines a pretrained convolutional face detector (YuNet), sparse pyramidal Lucas-Kanade optical flow on Shi-Tomasi corners, IoU-based track association, backward tracking of newly found faces, and elliptical masks for blur, pixelation or solid fill.</p>
+<p>A redaction tool fails if a face is exposed in even one frame, so we evaluate it by <strong>leak frames</strong>: the number of frames in which any face is less than 90% covered. On a 20-second synthetic clip with exact per-frame ground truth, detecting every 10 frames and tracking in between ran at <strong>1.50×</strong> the throughput of per-frame detection (112.7 vs 75.2 FPS) and cut leak frames from <strong>43 to 0</strong>, because tracking covers the frames in which the detector misses rotated faces. On a second clip built to stress occlusion and entry, the same setting first leaked 8 frames while a new face entered between detections. Tracking each new face backwards over the last 10 buffered frames removed all of them.</p>
+<p>Finally, we attacked our own output with a face recogniser. At the original blur strength, 52 of 76 redacted faces were re-identified among 76 candidates. This led to stronger defaults, under which none were. Several plausible extensions (Hungarian matching, Kalman coasting, a profile-face cascade) did not help on our data and are reported as negative results.</p>
+<p><strong>Keywords:</strong> face detection, YuNet, optical flow, Lucas-Kanade, multi-object tracking, privacy, redaction, DPDP Act.</p>
+
+<h1 id="contents">Contents</h1>
+<nav class="toc"><ul>
+  <li><a href="#intro">1. Introduction</a></li>
+  <li><a href="#reqs">2. Requirements and scope</a></li>
+  <li><a href="#course">3. Alignment with the course</a></li>
+  <li><a href="#arch">4. System design</a></li>
+  <li><a href="#methods">5. Methods</a></li>
+  <li><a href="#impl">6. Implementation and user interface</a></li>
+  <li><a href="#evaldesign">7. Evaluation design</a></li>
+  <li><a href="#results">8. Results</a></li>
+  <li><a href="#testing">9. Testing</a></li>
+  <li><a href="#limits">10. Limitations and ethics</a></li>
+  <li><a href="#future">11. Conclusion and future work</a></li>
+  <li><a href="#refs">References</a></li>
+  <li><a href="#appendix">Appendix A: Design decisions</a></li>
+  <li><a href="#appendixb">Appendix B: Running the project</a></li>
+</ul></nav>
+</section>
+
+<!-- ============ 1 INTRO ============ -->
+<h1 id="intro">1. Introduction</h1>
+<h2>1.1 Motivation</h2>
+<p>Anyone filming in a public space records bystanders who never consented: a student vlogger on campus, a teacher recording a class, an event photographer shooting a crowd. Publishing that footage exposes people who had no say. Facial images are personal data under India's Digital Personal Data Protection Act 2023 and under the EU's GDPR.</p>
+<p>The existing options are poor. Manually keyframing a blur over every face in a video editor is slow enough that most people skip it. Cloud redaction services require uploading the very faces that should be protected, which defeats the purpose and needs a connection. FaceGuard therefore does all the processing locally, on a laptop CPU.</p>
+<h2>1.2 Problem statement</h2>
+<p>Given a photo or a short video (10–30 s), find every face, let the user decide which people to hide, and export a copy in which those faces are hidden in <em>every</em> frame in which they appear, including frames where the detector fails. Automated detection helps, but detectors miss faces, so the tool must make misses visible and correctable. Its evaluation must count exposed frames, not average accuracy.</p>
+<h2>1.3 Objectives</h2>
+<ol>
+  <li>An image workflow: detection, per-person selection, manual correction and export.</li>
+  <li>A video workflow that compares per-frame detection with periodic detection plus tracking.</li>
+  <li>A measured evaluation of detection errors, redaction coverage, speed and failure cases, regenerated from one command.</li>
+</ol>
+<h2>1.4 Contributions</h2>
+<ul>
+  <li>A complete offline tool (Streamlit UI and command line) built on a headless <code>core/</code> library of about 7,500 lines of Python, with 165 automated tests.</li>
+  <li>A per-frame <strong>leak-frame</strong> metric and two synthetic clips with exact ground truth that expose specific failure mechanisms (rotation, small faces, crossing, entry).</li>
+  <li><strong>Backward backfill</strong>: newly detected faces are tracked backwards through a short frame buffer, which removed every leak caused by faces entering between detections.</li>
+  <li>An <strong>attack on the output</strong> with a face recogniser, which showed that the original blur default was not anonymisation and led to stronger defaults and a built-in self-check on every export.</li>
+  <li>Sixteen experiments (E1–E16), including honest negative results.</li>
+</ul>
+
+<h2>1.5 Existing solutions</h2>
+<p>Several tools already address face redaction. None of them combines offline processing, automatic detection that survives detector misses, and per-person review.</p>
+<table>
+<tr><th>Solution</th><th>How it works</th><th>Main gap for our users</th></tr>
+<tr><td>Manual masking in a video editor (Adobe Premiere Pro, DaVinci Resolve)</td><td>The user draws a mask over each face and runs the editor's mask tracker; DaVinci Resolve has no built-in automatic face blur and needs manual tracking or a paid plug-in</td><td>Every face is found and corrected by hand. Slow enough that most people skip it; Premiere Pro is paid</td></tr>
+<tr><td>YouTube Studio <em>Face blur</em></td><td>After upload, YouTube detects faces on its servers and shows a thumbnail per face; the user picks which to blur and can move or resize boxes</td><td>Video must be uploaded to YouTube first, and only works for videos published there. Not available offline or for photos sent elsewhere</td></tr>
+<tr><td><code>deface</code> (open-source CLI, CenterFace detector)</td><td>Detects faces in every frame independently and blurs, masks or mosaics each detection</td><td>No tracking, so a frame where the detector misses a face leaves it exposed; no choice of who to hide and no review or correction step</td></tr>
+<tr><td>Commercial anonymisation platforms (e.g. brighter AI Redact)</td><td>Enterprise service, cloud or on-premise, REST API; pricing on request</td><td>Aimed at organisations; no public pricing, not a free tool for an individual creator</td></tr>
+<tr><td>Cloud face-detection APIs (e.g. AWS Rekognition)</td><td>Return face boxes for uploaded images or video; the developer writes the redaction</td><td>Faces must be uploaded to a third party, which is what we want to avoid; pay per use; no end-user tool</td></tr>
+<tr><td>Messaging-app photo blur (e.g. Signal)</td><td>On-device automatic face blur inside the app's photo editor</td><td>Photos only, inside that app; no video</td></tr>
+</table>
+<h2>1.6 How FaceGuard compares</h2>
+<figure><img src="../figures/comparison.png"><figcaption>Figure 1. Feature comparison of FaceGuard with existing options. Green: yes; amber: partly (counted as ½ in the score); grey: no. Based on each tool's public documentation; the criteria are the requirements of our problem statement (section 2), so the score shows fit to this problem, not overall quality.</figcaption></figure>
+<p>FaceGuard's advantages follow directly from the problem statement:</p>
+<ul>
+  <li><strong>Private by construction.</strong> Unlike YouTube Studio and cloud APIs, media never leaves the machine, and a test enforces that the pipeline makes no network connections.</li>
+  <li><strong>Covers detector misses.</strong> Unlike per-frame tools such as <code>deface</code>, FaceGuard tracks every face between detections and backfills new faces backwards in time. In our experiments, per-frame detection, which is how <code>deface</code> works, leaked 43 frames on the rotation clip; tracking and backfill brought that to 0 (section 8.1). We did not run <code>deface</code> itself, so this shows the weakness of the per-frame design rather than a measurement of that tool.</li>
+  <li><strong>Human in the loop without manual labour.</strong> Unlike manual editors, faces are found and followed automatically; unlike <code>deface</code>, the user still chooses who to hide, deletes false positives and draws boxes for misses, with flagged frames to check.</li>
+  <li><strong>Measured strength.</strong> No other option we found reports whether its redacted output can be re-identified. FaceGuard's defaults were set by attacking the output with a face recogniser (section 8.5), and every export is re-scanned.</li>
+  <li><strong>Free and open.</strong> MIT-licensed, runs on a laptop CPU, works on any image or video file.</li>
+</ul>
+<p>The trade-off: polished commercial and editor tools offer better editing interfaces and scale, and FaceGuard has been evaluated only on synthetic video so far (section 10).</p>
+
+<!-- ============ 2 REQUIREMENTS ============ -->
+<h1 id="reqs">2. Requirements and scope</h1>
+<h2>2.1 Users</h2>
+<table>
+<tr><th>User</th><th>Need</th></tr>
+<tr><td>Student vlogger / campus creator</td><td>Hide bystanders in vox-pop and campus footage</td></tr>
+<tr><td>Event photographer</td><td>Redact crowd photos before sharing</td></tr>
+<tr><td>Teacher</td><td>Share a classroom clip without exposing students</td></tr>
+<tr><td>Student journalist</td><td>Protect sources and uninvolved passers-by</td></tr>
+</table>
+<h2>2.2 Goals</h2>
+<table>
+<tr><th>ID</th><th>Goal</th></tr>
+<tr><td>G1</td><td>Detect faces in images and short videos with high recall</td></tr>
+<tr><td>G2</td><td>Keep each face covered across <strong>every</strong> frame it appears in, including frames where the detector fails</td></tr>
+<tr><td>G3</td><td>Let the user choose, per person, which faces to hide</td></tr>
+<tr><td>G4</td><td>Let the user fix misses manually before export</td></tr>
+<tr><td>G5</td><td>Run entirely offline on a laptop CPU</td></tr>
+<tr><td>G6</td><td>Produce measured evidence comparing detection and tracking strategies</td></tr>
+</table>
+<h2>2.3 Functional requirements (summary)</h2>
+<table>
+<tr><th>Area</th><th>Requirements</th></tr>
+<tr><td>Input</td><td>JPG/PNG images and MP4/AVI/MOV videos; unsupported files rejected with a clear message; warning above 60 s or 1080p</td></tr>
+<tr><td>Detection</td><td>YuNet via <code>cv2.FaceDetectorYN</code>; Haar cascade behind the same interface; threshold configurable (default 0.6); box, 5 landmarks and score per face</td></tr>
+<tr><td>Tracking</td><td>Detect every N frames (default 10); pyramidal LK between detections; CSRT and KCF for comparison; stable integer IDs; IoU association at 0.3; unmatched tracks kept and still redacted (60-frame drift cap, 15-frame grace for lost tracks)</td></tr>
+<tr><td>Redaction</td><td>Blur, pixelate, solid fill; strength scales with face size; padding; elliptical mask fully opaque over the face box; source file never modified</td></tr>
+<tr><td>Review</td><td>Numbered overlays; per-person toggle; manual boxes that become normal tracks; delete false positives; preview before export</td></tr>
+<tr><td>Export</td><td>Original resolution and frame rate; optional audio via ffmpeg; progress reporting</td></tr>
+</table>
+<h2>2.4 Non-functional requirements</h2>
+<table>
+<tr><th>ID</th><th>Requirement</th><th>Status</th></tr>
+<tr><td>NFR-1</td><td>720p image in under 1 s on a laptop CPU</td><td>Met: 6–10 ms per image for YuNet</td></tr>
+<tr><td>NFR-2</td><td>30 s of 720p/30 fps video in under 3 min with tracking</td><td>Met: 900 frames at ~110 FPS ≈ 8 s</td></tr>
+<tr><td>NFR-3</td><td>No outbound network requests during processing</td><td>Met: a test blocks sockets for a full pipeline run</td></tr>
+<tr><td>NFR-4</td><td>Peak memory under 2 GB; video streamed, never loaded whole</td><td>Met: 658 MB peak for the entire experiment run</td></tr>
+<tr><td>NFR-5</td><td>Every error shown as a readable message</td><td>Met; covered by UI and CLI tests</td></tr>
+</table>
+<h2>2.5 Constraints and non-goals</h2>
+<p>Hard constraints: fully offline at runtime, CPU only, no model training (pretrained models used as-is), no live camera capture. Non-goals: identifying specific individuals, full-length video over two minutes, and mobile or hosted deployment. Face embeddings (SFace) were added only as opt-in stretch features (allow-list and re-identification linking) and as the attacker in experiment E13.</p>
+
+<!-- ============ 3 COURSE ============ -->
+<h1 id="course">3. Alignment with the course</h1>
+<p>The project was designed so that each technique taught in the course appears in a component whose effect can be measured.</p>
+<table>
+<tr><th>Module / topic</th><th>Where in FaceGuard</th><th>Evidence</th></tr>
+<tr><td>I. Neural networks</td><td>YuNet CNN inference via <code>cv2.FaceDetectorYN</code> (<code>core/detectors.py</code>)</td><td>E1, E4</td></tr>
+<tr><td>I. Neural networks (embeddings)</td><td>SFace verification for the allow-list and re-ID linking (<code>core/recognition.py</code>, <code>core/reid.py</code>)</td><td>E13, E14</td></tr>
+<tr><td>I. Neural networks (dense prediction)</td><td>DB text detector for number plates and signs (<code>core/text.py</code>)</td><td>D-034</td></tr>
+<tr><td>II. Kalman filter</td><td>Constant-velocity Kalman filter for lost tracks (<code>core/motion.py</code>)</td><td>E14 (negative result)</td></tr>
+<tr><td>III. Feature detection and matching</td><td>Shi-Tomasi corners in each face; forward-backward correspondence check (<code>core/tracking.py</code>)</td><td>E3</td></tr>
+<tr><td>IV. Motion estimation and tracking</td><td>Pyramidal Lucas-Kanade; periodic and early re-detection; backward backfill (<code>core/pipeline.py</code>, <code>core/backfill.py</code>)</td><td>E2, E3, E7, E12</td></tr>
+<tr><td>IV. Classification</td><td>Detector decisions evaluated by precision, recall and a PR curve</td><td>E1, E4</td></tr>
+<tr><td>IV. Colour spaces</td><td>BGR frames; one shared grayscale conversion per frame; RGB only at the UI boundary</td><td>Architecture §10</td></tr>
+<tr><td>IV. Segmentation-related operations</td><td>Elliptical region masks with outward feathering (region masking, not semantic segmentation)</td><td>E6, E8</td></tr>
+<tr><td>Search and optimisation</td><td>Greedy vs Hungarian (optimal) assignment for detection-to-track matching</td><td>E14</td></tr>
+</table>
+
+<!-- ============ 4 ARCHITECTURE ============ -->
+<h1 id="arch">4. System design</h1>
+<h2>4.1 Layered structure</h2>
+<p>FaceGuard is a single local Python application. <code>core/</code> holds all vision logic and imports no UI code; <code>cli.py</code> runs it headless; <code>ui/app.py</code> is a Streamlit front end bound to localhost with usage statistics disabled; <code>eval/</code> holds annotation, metrics and experiments. Only <code>ui/</code> and <code>eval/</code> may import <code>core/</code>, which keeps the pipeline testable without a browser.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 680 250" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica Neue, Helvetica, Arial" font-size="11">
+  <defs><marker id="ar" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#22466e"/></marker></defs>
+  <g fill="#e8eef6" stroke="#22466e" stroke-width="1">
+    <rect x="20" y="15" width="150" height="44" rx="5"/>
+    <rect x="265" y="15" width="150" height="44" rx="5"/>
+    <rect x="510" y="15" width="150" height="44" rx="5"/>
+  </g>
+  <g text-anchor="middle" fill="#0f2a4a">
+    <text x="95" y="34" font-weight="bold">ui/app.py</text><text x="95" y="49" font-size="9.5">Streamlit, localhost only</text>
+    <text x="340" y="34" font-weight="bold">cli.py</text><text x="340" y="49" font-size="9.5">headless, batch folders</text>
+    <text x="585" y="34" font-weight="bold">eval/</text><text x="585" y="49" font-size="9.5">metrics, experiments E1–E16</text>
+  </g>
+  <g stroke="#22466e" stroke-width="1.2" marker-end="url(#ar)">
+    <line x1="95" y1="60" x2="95" y2="92"/><line x1="340" y1="60" x2="340" y2="92"/><line x1="585" y1="60" x2="585" y2="92"/>
+  </g>
+  <rect x="20" y="95" width="640" height="140" rx="6" fill="#f7f9fb" stroke="#0f2a4a" stroke-width="1.4"/>
+  <text x="32" y="113" font-weight="bold" fill="#0f2a4a">core/   (no UI imports; BGR frames; every tunable number in Config)</text>
+  <g fill="white" stroke="#9fb3cc">
+    <rect x="35" y="125" width="110" height="40" rx="4"/><rect x="155" y="125" width="110" height="40" rx="4"/>
+    <rect x="275" y="125" width="110" height="40" rx="4"/><rect x="395" y="125" width="110" height="40" rx="4"/>
+    <rect x="515" y="125" width="130" height="40" rx="4"/>
+    <rect x="35" y="177" width="110" height="40" rx="4"/><rect x="155" y="177" width="110" height="40" rx="4"/>
+    <rect x="275" y="177" width="110" height="40" rx="4"/><rect x="395" y="177" width="110" height="40" rx="4"/>
+    <rect x="515" y="177" width="130" height="40" rx="4"/>
+  </g>
+  <g text-anchor="middle" font-size="10" fill="#1b1b1b">
+    <text x="90" y="142" font-weight="bold">detectors</text><text x="90" y="156" font-size="8.5">YuNet · Haar · profile</text>
+    <text x="210" y="142" font-weight="bold">tracking</text><text x="210" y="156" font-size="8.5">LK · CSRT · KCF</text>
+    <text x="330" y="142" font-weight="bold">association</text><text x="330" y="156" font-size="8.5">IoU greedy / Hungarian</text>
+    <text x="450" y="142" font-weight="bold">pipeline</text><text x="450" y="156" font-size="8.5">analyse → render</text>
+    <text x="580" y="142" font-weight="bold">redact</text><text x="580" y="156" font-size="8.5">blur · pixelate · fill</text>
+    <text x="90" y="194" font-weight="bold">backfill</text><text x="90" y="208" font-size="8.5">backward tracking</text>
+    <text x="210" y="194" font-weight="bold">motion · reid</text><text x="210" y="208" font-size="8.5">Kalman · SFace links</text>
+    <text x="330" y="194" font-weight="bold">verify</text><text x="330" y="208" font-size="8.5">export self-check</text>
+    <text x="450" y="194" font-weight="bold">video_io</text><text x="450" y="208" font-size="8.5">stream · ffmpeg mux</text>
+    <text x="580" y="194" font-weight="bold">vault · text · review</text><text x="580" y="208" font-size="8.5">AES-GCM · DB text · log</text>
+  </g>
+</svg>
+<div class="caption">Figure 2. Module structure. Arrows show the only allowed import direction.</div>
+</div>
+
+<h2>4.2 Data model</h2>
+<p>All data passed between modules uses typed dataclasses rather than loose dictionaries: <code>Box</code> (with <code>iou</code> and per-side <code>pad</code>), <code>Detection</code> (box, score, five landmarks), <code>Track</code> (ID, current box, redact flag, source, lost state and per-frame history) and <code>Config</code>. Every tunable number (detection interval, thresholds, padding, blur strength, LK parameters, association limits) lives in <code>Config</code> with a documented default; none appear inline in the code.</p>
+<p>Detectors implement one interface, <code>detect(frame, gray=None) → list[Detection]</code>, and trackers implement <code>init(frame, gray, box)</code> and <code>update(frame, gray) → Box | None</code>. Swapping YuNet for Haar, or LK for CSRT, is therefore one configuration value, which is what makes the comparative experiments one line each.</p>
+
+<h2>4.3 Analyse, then render</h2>
+<p>Video processing is split into two passes. <strong>Analyse</strong> decodes the video, detects, tracks and associates, and stores only boxes per track per frame. <strong>Render</strong> decodes again and redacts the stored boxes of the tracks the user selected. Render never re-runs detection, so the person the user unticks is exactly the person left visible, and edits in the review UI (toggles, deletions, manual boxes) operate on the stored analysis (D-010, D-016). Frames are streamed throughout: a 30 s 720p clip is never held in memory.</p>
+
+<div class="diagram">
+<svg viewBox="0 0 680 120" width="100%" xmlns="http://www.w3.org/2000/svg" font-family="Helvetica Neue, Helvetica, Arial" font-size="10">
+  <defs><marker id="a2" markerWidth="8" markerHeight="8" refX="7" refY="4" orient="auto"><path d="M0,0 L8,4 L0,8 z" fill="#22466e"/></marker></defs>
+  <g fill="#e8eef6" stroke="#22466e">
+    <rect x="5" y="35" width="80" height="44" rx="4"/><rect x="105" y="35" width="95" height="44" rx="4"/>
+    <rect x="220" y="35" width="105" height="44" rx="4"/><rect x="345" y="35" width="95" height="44" rx="4"/>
+    <rect x="460" y="35" width="95" height="44" rx="4" fill="#fff3dd"/><rect x="575" y="35" width="100" height="44" rx="4"/>
+  </g>
+  <g text-anchor="middle" fill="#0f2a4a">
+    <text x="45" y="55" font-weight="bold">Decode</text><text x="45" y="69" font-size="8.5">frame + gray</text>
+    <text x="152" y="55" font-weight="bold">Track</text><text x="152" y="69" font-size="8.5">LK on every track</text>
+    <text x="272" y="55" font-weight="bold">Detect?</text><text x="272" y="69" font-size="8.5">every N / early / cut</text>
+    <text x="392" y="55" font-weight="bold">Associate</text><text x="392" y="69" font-size="8.5">IoU, re-anchor</text>
+    <text x="507" y="55" font-weight="bold">Review</text><text x="507" y="69" font-size="8.5">user edits tracks</text>
+    <text x="625" y="55" font-weight="bold">Render</text><text x="625" y="69" font-size="8.5">mask · encode · mux</text>
+  </g>
+  <g stroke="#22466e" stroke-width="1.2" marker-end="url(#a2)">
+    <line x1="85" y1="57" x2="103" y2="57"/><line x1="200" y1="57" x2="218" y2="57"/><line x1="325" y1="57" x2="343" y2="57"/>
+    <line x1="440" y1="57" x2="458" y2="57"/><line x1="555" y1="57" x2="573" y2="57"/>
+  </g>
+  <path d="M392,80 C392,108 152,108 152,82" fill="none" stroke="#22466e" stroke-dasharray="3,2" marker-end="url(#a2)"/>
+  <text x="272" y="116" text-anchor="middle" font-size="8.5" fill="#555">new face → backfill: track backwards through the last 10 frames</text>
+  <text x="5" y="20" font-weight="bold" fill="#0f2a4a">ANALYSE (stores boxes only)</text>
+  <text x="675" y="20" text-anchor="end" font-weight="bold" fill="#0f2a4a">RENDER</text>
+</svg>
+<div class="caption">Figure 3. The per-frame analysis loop, review, and render.</div>
+</div>
+
+<h2>4.4 Technology stack</h2>
+<table>
+<tr><th>Component</th><th>Choice</th><th>Reason</th></tr>
+<tr><td>Language</td><td>Python 3.10+ (developed on 3.13)</td><td>OpenCV bindings, fast iteration</td></tr>
+<tr><td>Vision</td><td><code>opencv-contrib-python</code> 5.0</td><td>YuNet, LK, CSRT/KCF (contrib only), cascades</td></tr>
+<tr><td>Detector model</td><td>YuNet ONNX, 229,738 bytes, SHA-256 pinned</td><td>Small enough for CPU and to commit to the repo</td></tr>
+<tr><td>UI</td><td>Streamlit with custom click/drag canvas and timeline components</td><td>Local web UI without a separate front-end build</td></tr>
+<tr><td>Media</td><td>ffmpeg</td><td>H.264 re-encode and audio mux (OpenCV's writer drops audio)</td></tr>
+<tr><td>Crypto</td><td><code>cryptography</code> (optional)</td><td>AES-256-GCM vault; no hand-written crypto</td></tr>
+</table>
+
+<!-- ============ 5 METHODS ============ -->
+<h1 id="methods">5. Methods</h1>
+<h2>5.1 Face detection</h2>
+<p><strong>YuNet</strong> is a lightweight convolutional face detector from the OpenCV Model Zoo, run through <code>cv2.FaceDetectorYN</code> at score threshold 0.6 and non-maximum-suppression threshold 0.3. Each detection is 15 values: box <code>(x, y, w, h)</code>, five landmark pairs (eyes, nose tip, mouth corners) and a score. Two implementation details matter: <code>setInputSize((w, h))</code> must be called with the real frame size before detecting on a new resolution, or the coordinates are wrong; and <code>detect()</code> returns <code>None</code> rather than an empty array when nothing is found. The model file is the 2023mar weights re-exported with dynamic input dimensions, which OpenCV 5's ONNX engine needs for arbitrary frame sizes (D-004).</p>
+<p>A <strong>Haar cascade</strong> (Viola-Jones: Haar-like features, integral image, boosted cascade) on the histogram-equalised grayscale frame is the classical baseline behind the same interface. It has no landmarks or score, so it reports a score of 1.0.</p>
+
+<h2>5.2 Tracking with pyramidal Lucas-Kanade</h2>
+<p>Running the detector on every frame is not only slower; it has no memory, so every miss is an exposed frame. Between detections, each face is followed by sparse optical flow:</p>
+<ol>
+  <li>Up to 40 <strong>Shi-Tomasi corners</strong> (<code>goodFeaturesToTrack</code>) are seeded inside the face box.</li>
+  <li><strong>Pyramidal Lucas-Kanade</strong> (<code>calcOpticalFlowPyrLK</code>, 4 pyramid levels, 21 px window) tracks them into the next frame. LK assumes brightness constancy, small motion and local spatial coherence; the image pyramid relaxes the small-motion assumption. Three levels lost a face moving about 45 px per frame, so four are used (D-013).</li>
+  <li>A <strong>forward-backward check</strong> tracks the points back again and discards any that do not return within 1 px of their start.</li>
+  <li>The box moves by the <strong>median displacement</strong> of the survivors and scales by the median ratio of pairwise point distances. Fewer than 6 survivors means the track is lost.</li>
+</ol>
+<p>Flow runs on a crop of the box plus a margin (one box size, at least 128 px), not on the full frame. The first implementation built two full-frame pyramids per face per frame and was <em>slower</em> than per-frame detection (66.5 vs 76.7 FPS); cropping fixed it (D-014). CSRT and KCF from OpenCV's tracking API are wrapped behind the same interface for comparison.</p>
+
+<h2>5.3 Association and track lifecycle</h2>
+<p>All trackers update first, so detections are compared with where each face is now (D-008). Detections are then matched to tracks greedily by IoU ≥ 0.3; a matched track is re-anchored on the detection, which resets drift. Unmatched detections start new tracks (redacted by default). A track the tracker still follows survives 60 frames without a detector match; a lost track keeps its frozen box for 15 frames; both remain redacted (D-012). Two tracks overlapping above IoU 0.7 are merged and logged as a possible ID switch. Greedy matching was chosen over the Hungarian algorithm because with fewer than about 20 faces the two almost always agree, and E14 confirms this with data.</p>
+
+<h2>5.4 When to run the detector</h2>
+<p>The detector runs every N = 10 frames, and additionally (D-017):</p>
+<ul>
+  <li>on the frame after a tracker loses a face, and</li>
+  <li>every 3 frames while a tracked face went unmatched by the last detection. This "disagreement" rule targets occlusion: tracing a crossing leak showed that the hidden face's points had latched onto the person in front and followed them, so the track was never reported as lost.</li>
+</ul>
+<p><strong>Scene cuts</strong> end all tracks and trigger detection. A cut requires both a drop in grey-histogram correlation (below 0.5) and in normalised cross-correlation of a 32 px thumbnail (below 0.3), so a camera pan or lighting change alone does not trigger it (D-018).</p>
+
+<h2>5.5 Backward backfill</h2>
+<p>A forward tracker cannot cover a face that nobody has detected yet: a person who walks into frame just after a scheduled detection is exposed until the next one. FaceGuard keeps the last 10 frames in a buffer and, when a face is detected for the first time, runs its tracker <em>backwards</em> from that detection through the buffer, adding the recovered boxes to the track (D-026). This works because optical flow's brightness-constancy assumption holds in either direction of time. The cost is memory for 10 frames and a writer that runs 10 frames behind the analysis.</p>
+
+<h2>5.6 Redaction</h2>
+<p>Each box is padded by 25% of its size per side. An ellipse inscribed in the padded box is drawn, Gaussian-blurred, and mapped through <code>α = clip(2·blurred, 0, 1)</code>. Blurring a hard edge puts α = 0.5 exactly on the edge, so doubling and clipping makes the whole ellipse fully opaque and places the soft ramp <em>outside</em> it (D-007).</p>
+<p>Why at least 0.207 padding: an ellipse inscribed in a box padded by p per side has semi-axis (0.5 + p)·w. The face-box corner (w/2, h/2) lies inside it when 2·(0.5 / (0.5 + p))² ≤ 1, that is p ≥ (√2 − 1)/2 ≈ 0.207. Experiment E6 confirms the step at exactly this point.</p>
+<table>
+<tr><th>Mode</th><th>Operation</th><th>Privacy</th></tr>
+<tr><td>Blur</td><td>Gaussian kernel = face width (minimum 11)</td><td>Weakest; strong enough at the new default (E13)</td></tr>
+<tr><td>Pixelate (default)</td><td>Downscale with <code>INTER_AREA</code> so the face spans 5 blocks, upscale with <code>INTER_NEAREST</code></td><td>Strong at 5 blocks</td></tr>
+<tr><td>Fill</td><td>Solid colour</td><td>Destroys the information</td></tr>
+</table>
+<figure><img src="../figures/modes.png" style="width:88%"><figcaption>Figure 4. The three redaction modes on a public OpenCV test photograph, strongest to weakest.</figcaption></figure>
+
+<h2>5.7 Export self-check</h2>
+<p>Coverage proves that a mask was applied, not that it works. Every export is therefore re-scanned with YuNet at a low threshold (0.3), and any face the detector can still find inside a hidden region is reported to the user (D-028). This is a sanity check, not a guarantee: blur at full strength can still "look like a face" to a detector while defeating a recogniser (E13).</p>
+
+<!-- ============ 6 IMPLEMENTATION ============ -->
+<h1 id="impl">6. Implementation and user interface</h1>
+<h2>6.1 Review workflow</h2>
+<ol>
+  <li><strong>Upload and detect.</strong> A photo or video is uploaded and analysed. Faces appear as numbered overlays with scores.</li>
+  <li><strong>Review.</strong> Clicking a face hides or shows that person for the whole clip. Dragging on the image covers a face the detector missed; for video the manual box is followed by the tracker, held still, or interpolated to an end-frame box (D-015). The People list has thumbnails, toggles and delete for false positives.</li>
+  <li><strong>Check flagged frames.</strong> A timeline marks frames where a box is a tracker estimate the detector did not confirm, and flag buttons jump between them: those are the frames worth checking by eye.</li>
+  <li><strong>Export.</strong> Preview the redacted result, then render. Images are re-encoded (no EXIF copied); video is re-encoded to H.264. Audio is dropped unless the user opts in, with a warning that voices identify people. A JSON redaction log can be downloaded.</li>
+</ol>
+<figure><img src="../figures/selective.png" style="width:92%"><figcaption>Figure 5. Selective redaction: the user unticks one person, who stays visible through the clip while everyone else is hidden.</figcaption></figure>
+<p>A <strong>Batch photos</strong> tab redacts many photos at once into a ZIP, and presets (Maximum privacy, Balanced, Fast) set several options together. Reviews can be saved and resumed. <strong>Reset session</strong> deletes the upload and every preview and export, and stale temporary folders from crashed sessions are removed at launch. Double-click launchers for macOS, Windows and Linux create the environment on first start.</p>
+
+<h2>6.2 Opt-in extensions</h2>
+<table>
+<tr><th>Feature</th><th>Flag</th><th>Notes</th></tr>
+<tr><td>Allow-list (leave chosen people visible)</td><td>UI</td><td>Local SFace verification against reference photos (D-025)</td></tr>
+<tr><td>Re-ID linking</td><td><code>--reid</code></td><td>Re-links a person who reappears after full occlusion (D-031)</td></tr>
+<tr><td>Hungarian association</td><td><code>--association hungarian</code></td><td>Optimal assignment; identical results on our data (D-029)</td></tr>
+<tr><td>Kalman coasting</td><td>config</td><td>Constant-velocity motion for lost tracks (D-030)</td></tr>
+<tr><td>Profile-face cascade</td><td><code>--profile</code></td><td>Haar profile detector on the frame and its mirror (D-032)</td></tr>
+<tr><td>Text redaction</td><td><code>--text</code></td><td>DB text <em>detector</em> for plates, badges, signs; text is never read (D-034)</td></tr>
+<tr><td>Voice</td><td><code>--voice keep|pitch|mute</code></td><td>Pitch shift is labelled a disguise, since it is reversible (D-033)</td></tr>
+<tr><td>Reversible vault (images)</td><td><code>--vault</code>, <code>--restore</code></td><td>Original pixels stored with AES-256-GCM, key from scrypt; bound to the exact export by its SHA-256 (D-035)</td></tr>
+<tr><td>Parallel analysis</td><td><code>--workers N</code></td><td>Chunks with a 30-frame warm-up; workers decode forward instead of seeking (D-036)</td></tr>
+<tr><td>Gemini review assistant</td><td>UI, API key</td><td>Sends only aggregate counts and settings, never media, boxes or embeddings, and only when the user clicks. The only feature that uses the network; the redaction itself stays offline</td></tr>
+</table>
+
+<h2>6.3 Command line</h2>
+<pre>python cli.py --input photo.jpg --output out.jpg --mode blur
+python cli.py --input clip.mp4 --output out.mp4 --mode pixelate \
+              --detect-interval 10 --tracker lk --keep-audio --verify</pre>
+<p><code>--input</code> may also be a folder, in which case every supported file is redacted into the output folder. The vault passphrase is read from an environment variable or prompted for, never taken as an argument, where it would appear in shell history and the process list.</p>
+
+<!-- ============ 7 EVAL DESIGN ============ -->
+<h1 id="evaldesign">7. Evaluation design</h1>
+<h2>7.1 Metrics</h2>
+<ul>
+  <li><strong>Leak frames</strong> (headline): frames containing at least one ground-truth face under 90% mask coverage, reported as a raw count, overall and per segment. One such frame defeats the tool, so metrics are per frame, never per-video averages only.</li>
+  <li><strong>Coverage</strong>: fraction of each ground-truth box under the union of applied masks (α ≥ 0.5), computed with the renderer's own mask function.</li>
+  <li><strong>Precision, recall, F1</strong> at IoU 0.5 with one-to-one matching; a PR curve and average precision from a single low-threshold pass.</li>
+  <li><strong>Throughput</strong>: frames per second of the processing loop (decode, detect/track, redact, write), 3 runs, mean ± sample standard deviation; detector calls; peak memory.</li>
+  <li><strong>Identity</strong>: track IDs per person, ID consistency, ID switches.</li>
+  <li><strong>Attack</strong>: whether a face recogniser can still match or re-identify a redacted face (E13).</li>
+</ul>
+<h2>7.2 Data</h2>
+<table>
+<tr><th>Set</th><th>Content</th><th>Ground truth</th></tr>
+<tr><td><code>synthetic_er</code><br>600 frames, 720p</td><td>A public 6-person photo animated through static, slow pan, ±40° roll, whip pan, low light with noise, and zoom-out to ~17 px faces</td><td>Exact, every frame (3,600 face-frames)</td></tr>
+<tr><td><code>synthetic_cross</code><br>450 frames</td><td>Three faces on a plain background: two walk past each other (one fully hidden), one enters from the edge</td><td>Exact, every frame; a face counts while ≥ 50% visible</td></tr>
+<tr><td>Synthetic stills</td><td>40 images (every 15th frame of <code>synthetic_er</code>), tagged by segment, 240 faces</td><td>Exact</td></tr>
+<tr><td>Real photos</td><td>7 public OpenCV / MIT-CMU test photographs, 76 faces (crowds, groups, low light, halftone print)</td><td>Labelled by an AI assistant from detector proposals, each checked visually; not yet re-checked by hand</td></tr>
+</table>
+<div class="note"><p><strong>Validity.</strong> No real video is annotated: all video results are on synthetic clips. Their faces are real photographs, but the motion is 2D, with no motion blur from the subject and no out-of-plane head rotation, and there are few distinct people. The real-photo boxes were labelled by an AI assistant from YuNet and Haar proposals and keep YuNet's geometry, which favours YuNet at the IoU 0.5 match, and the photos are easy. These results demonstrate <em>mechanisms</em>, not field accuracy. Timings are from an Apple M5 (10 cores), faster than the target mid-range laptop; ratios between configurations are the transferable result.</p></div>
+<h2>7.3 Reproducibility</h2>
+<p>Experiments E1–E16 are defined in <code>eval/experiments.yaml</code>. One command, <code>python eval/run_experiments.py --config eval/experiments.yaml</code>, regenerates every table in <code>docs/RESULTS.md</code> and every plot in <code>eval/out/</code> in about 10 minutes. Environment: Python 3.13.14, OpenCV 5.0.0, peak RSS 658 MB for the whole run.</p>
+
+<!-- ============ 8 RESULTS ============ -->
+<h1 id="results" class="nobreak" style="margin-top:8mm">8. Results</h1>
+<div class="kpis">
+  <div class="kpi"><b>43 → 0</b><span>leak frames, per-frame detection vs every 10 + LK (synthetic_er)</span></div>
+  <div class="kpi"><b>1.50×</b><span>throughput with 8× fewer detector calls (112.7 vs 75.2 FPS)</span></div>
+  <div class="kpi"><b>8 → 0</b><span>entry leaks removed by 10-frame backfill (synthetic_cross)</span></div>
+  <div class="kpi"><b>52 → 0</b><span>blurred faces re-identified, old vs new default</span></div>
+</div>
+
+<h2>8.1 Tracking makes redaction both faster and safer (E2, E3, E12)</h2>
+<table>
+<tr><th>Clip</th><th>Configuration</th><th class="n">FPS</th><th class="n">Detector calls</th><th class="n">Leak frames</th><th class="n">Track IDs</th></tr>
+<tr><td>synthetic_er</td><td>per-frame detection</td><td class="n">75.2 ± 0.7</td><td class="n">600</td><td class="n">43</td><td class="n">174</td></tr>
+<tr class="hl"><td>synthetic_er</td><td>every 10 + LK</td><td class="n">112.7 ± 0.7</td><td class="n">72</td><td class="n">0</td><td class="n">6</td></tr>
+<tr><td>synthetic_cross</td><td>per-frame detection</td><td class="n">78.9 ± 1.4</td><td class="n">450</td><td class="n">0</td><td class="n">4</td></tr>
+<tr><td>synthetic_cross</td><td>every 10 + LK, no backfill</td><td class="n">173.3 ± 2.8</td><td class="n">61</td><td class="n">8</td><td class="n">4</td></tr>
+<tr class="hl"><td>synthetic_cross</td><td>every 10 + LK + backfill 10 (default)</td><td class="n">158.2 ± 0.3</td><td class="n">61</td><td class="n">0</td><td class="n">4</td></tr>
+</table>
+<p>All 43 per-frame leaks on <code>synthetic_er</code> are in the rotation segment, where YuNet misses faces rolled about 40°. Per-frame detection has no memory, so each miss is an exposed frame and a new ID (174 IDs for 6 people). LK keeps following those faces. Leak frames therefore went <em>down</em> while the detector ran 8× less often.</p>
+<p>On <code>synthetic_cross</code> without backfill, all 8 leaks were in the entry segment: a new face is visible before the next scheduled detection. With 5 frames of backfill, 3 entry leaks remained; with 10 or more, none. The cost is 18 backfilled face-frames that begin slightly before the ground truth counts the face as visible (precision 0.944 → 0.935).</p>
+<div class="two">
+<figure><img src="../../eval/out/fps_vs_interval.png"><figcaption>Figure 6. Throughput vs detection interval N (LK). Dashed lines: per-frame detection without tracking.</figcaption></figure>
+<figure><img src="../../eval/out/leakframes_vs_interval.png"><figcaption>Figure 7. Leak frames vs detection interval N (LK, backfill on).</figcaption></figure>
+</div>
+<p>With backfill on, leak frames stay at 0 for every interval from 1 to 30 on both clips, while throughput rises from 55 FPS (N = 1, which pays for both detection and tracking) to 124–197 FPS (N = 30). N = 10 is kept as the default as a margin for real footage, where motion is less regular than in the synthetic clips.</p>
+
+<h3>Tracker comparison (E3, detect every 10)</h3>
+<table>
+<tr><th>Tracker</th><th class="n">FPS (er)</th><th class="n">Leaks (er)</th><th class="n">Track IDs (er, 6 people)</th><th class="n">FPS (cross)</th><th class="n">Leaks (cross)</th></tr>
+<tr class="hl"><td>LK (default)</td><td class="n">112.7</td><td class="n">0</td><td class="n">6</td><td class="n">158.2</td><td class="n">0</td></tr>
+<tr><td>CSRT</td><td class="n">20.4</td><td class="n">0</td><td class="n">7</td><td class="n">44.7</td><td class="n">0</td></tr>
+<tr><td>KCF</td><td class="n">50.7</td><td class="n">0</td><td class="n">116</td><td class="n">111.4</td><td class="n">0</td></tr>
+<tr><td>none (hold box still)</td><td class="n">160.6</td><td class="n">56</td><td class="n">199</td><td class="n">274.6</td><td class="n">39</td></tr>
+<tr><td>off (per-frame detection)</td><td class="n">75.2</td><td class="n">43</td><td class="n">174</td><td class="n">78.9</td><td class="n">0</td></tr>
+</table>
+<p>LK is both the fastest real tracker and the only one that keeps exactly one ID per person on <code>synthetic_er</code>. Holding the box still is fastest of all and the worst for privacy: the box stays behind while the face moves. Speed alone is not the reason to track; motion is. KCF has a fixed scale and fragments identities; CSRT is accurate but 5.5× slower than LK.</p>
+
+<h2>8.2 Early detection and occlusion (E7)</h2>
+<p>Before backfill existed, on <code>synthetic_cross</code> at N = 10:</p>
+<table>
+<tr><th>Policy</th><th class="n">Detector calls</th><th class="n">Leak frames (crossing / entry)</th></tr>
+<tr><td>scheduled only</td><td class="n">45</td><td class="n">13 (5 / 8)</td></tr>
+<tr><td>+ after a lost track</td><td class="n">45</td><td class="n">13 (5 / 8)</td></tr>
+<tr class="hl"><td>+ every 3 frames while unconfirmed</td><td class="n">61</td><td class="n">8 (0 / 8)</td></tr>
+<tr><td>+ every frame while unconfirmed</td><td class="n">91</td><td class="n">8 (0 / 8)</td></tr>
+</table>
+<p>Checking every 3 frames removed the crossing leaks at about 6% of throughput. With backfill on, all four policies now have 0 leak frames: a face that re-emerges from behind an occluder starts a new track and is backfilled over the frames before it was re-detected. The early-detection rule is kept because it re-acquires faces sooner and keeps IDs stable.</p>
+
+<h2>8.3 Detectors (E1, E4, E5)</h2>
+<table>
+<tr><th>Set</th><th>Detector</th><th class="n">Faces</th><th class="n">Precision</th><th class="n">Recall</th><th class="n">F1</th><th class="n">ms / image</th></tr>
+<tr class="hl"><td>Real photos</td><td>YuNet</td><td class="n">76</td><td class="n">1.000</td><td class="n">1.000</td><td class="n">1.000</td><td class="n">6.5</td></tr>
+<tr><td>Real photos</td><td>Haar</td><td class="n">76</td><td class="n">0.947</td><td class="n">0.947</td><td class="n">0.947</td><td class="n">23.4</td></tr>
+<tr class="hl"><td>Synthetic stills</td><td>YuNet</td><td class="n">240</td><td class="n">1.000</td><td class="n">0.975</td><td class="n">0.987</td><td class="n">10.1</td></tr>
+<tr><td>Synthetic stills</td><td>Haar</td><td class="n">240</td><td class="n">0.745</td><td class="n">0.829</td><td class="n">0.785</td><td class="n">25.4</td></tr>
+</table>
+<p>YuNet was both more accurate and 2.5–3.6× <em>faster</em> than the Haar cascade on this CPU, contradicting the common assumption that the classical detector is the fast option: the cascade's multi-scale sliding window over a 720p frame costs more than one pass of a 224 KB CNN. Haar's recall collapses on rolled faces (0.50) and faces under 40 px (0.44); YuNet's only misses are rolled faces (recall 0.875 in that segment). On video, per-frame Haar leaked 230 frames on <code>synthetic_er</code> against YuNet's 43.</p>
+<div class="two">
+<figure><img src="../../eval/out/pr_curve.png"><figcaption>Figure 8. YuNet precision-recall curve. Average precision 1.000 on the real photos, 0.992 on the synthetic stills.</figcaption></figure>
+<figure><img src="../../eval/out/condition_breakdown.png"><figcaption>Figure 9. Recall by condition on the synthetic stills, YuNet vs Haar.</figcaption></figure>
+</div>
+<p><strong>Threshold (E4).</strong> On the real photos, 0.6 is the lowest threshold with no false positives at full recall (0.5 adds one false positive, 0.3 adds two); at 0.9 recall drops to 0.803. The default stays at 0.6 (D-024). Tiled detection on upscaled tiles (E11) found no extra faces on these photos and cost 6× the time, so it is opt-in (D-022).</p>
+
+<h2>8.4 Padding and mask shape (E6, E8)</h2>
+<table>
+<tr><th class="n">Padding</th><th class="n">Coverage (er)</th><th class="n">Leak frames (er)</th><th class="n">Leak frames (cross)</th><th class="n">Mask area / box area</th></tr>
+<tr><td class="n">0.00</td><td class="n">0.834</td><td class="n">600</td><td class="n">427</td><td class="n">0.89</td></tr>
+<tr><td class="n">0.10</td><td class="n">0.966</td><td class="n">32</td><td class="n">2</td><td class="n">1.26</td></tr>
+<tr><td class="n">0.20</td><td class="n">0.999</td><td class="n">0</td><td class="n">0</td><td class="n">1.70</td></tr>
+<tr class="hl"><td class="n">0.25 (default)</td><td class="n">1.000</td><td class="n">0</td><td class="n">0</td><td class="n">1.93</td></tr>
+<tr><td class="n">0.30</td><td class="n">1.000</td><td class="n">0</td><td class="n">0</td><td class="n">2.19</td></tr>
+</table>
+<p>The measured step between 0.1 and 0.2 matches the geometric threshold of 0.207 derived in section 5.6. The default of 0.25 leaves a margin for imperfect boxes at the cost of hiding about twice the detector box area. A rectangular mask has no corner condition and reaches full coverage at padding 0.1, but hides more area (1.70× vs 1.26× at 0.1); it is offered as a "maximum coverage" option (D-020).</p>
+<figure><img src="../../eval/out/padding_sweep.png" style="width:62%"><figcaption>Figure 10. Coverage and leak frames as padding grows.</figcaption></figure>
+
+<h2>8.5 Attacking the output (E13)</h2>
+<p>For each of the 76 faces in the real photos, the image was redacted and then the <em>output</em> was attacked. YuNet was re-run at 0.3 to see whether a face is still detectable, and SFace compared the redacted face with its original, aligned with the original landmarks (the attacker's best case). <em>Re-identified</em> means that, in a closed set of all 76 originals, the redacted face's nearest neighbour is its own original; chance is 1 in 76.</p>
+<table>
+<tr><th>Setting</th><th class="n">Still detectable (0.3)</th><th class="n">Matchable (cos &gt; 0.363)</th><th class="n">Re-identified, rank 1 of 76</th></tr>
+<tr><td>blur 0.35 (old default)</td><td class="n">75</td><td class="n">43</td><td class="n"><strong>52</strong></td></tr>
+<tr class="hl"><td>blur 1.0 (new default)</td><td class="n">69</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>pixelate 8 blocks (old default)</td><td class="n">33</td><td class="n">1</td><td class="n">3</td></tr>
+<tr class="hl"><td>pixelate 5 blocks (new default)</td><td class="n">3</td><td class="n">0</td><td class="n">0</td></tr>
+<tr><td>fill</td><td class="n">2</td><td class="n">0</td><td class="n">1</td></tr>
+</table>
+<p>At the old default strength, blur was not anonymisation in any meaningful sense: 52 of 76 faces were re-identified. The defaults were changed on this evidence (D-027). Detection and identification also differ: full-strength blur still <em>looks like a face</em> to YuNet (69 of 76), yet SFace matched none. Fill's single rank-1 hit is at chance level. The same detector re-scan now runs on every export (D-028).</p>
+
+<h2>8.6 What did not help (E9, E10, E14, E15)</h2>
+<ul>
+  <li><strong>Hungarian association</strong> gave results identical to greedy on both clips with both LK and KCF, which confirms D-009 with data (D-029).</li>
+  <li><strong>Kalman coasting</strong> of lost tracks: LK never lost a face, so all motion models were identical. With KCF, moving a lost box made leaks <em>worse</em> (freeze 0, velocity 11, Kalman 12) because the frozen box was already where the face reappeared (D-030).</li>
+  <li><strong>Profile-face cascade</strong>: our data contains no profile faces, so it found nothing new, added 6 false positives on the synthetic stills, and took about 6× the detection time (D-032).</li>
+  <li><strong>Temporal smoothing</strong> reduced jitter slightly (1.02 → 0.95 px at window 3) but larger windows lagged fast pans and caused leaks (29 at window 9), so it is off by default (D-019).</li>
+  <li><strong>Re-ID linking</strong> did help: it removed the one ID switch on the crossing clip (similarity 0.96) for both LK and KCF. With KCF on <code>synthetic_er</code> it made 74 links, one of which joined two different people, so it is opt-in (D-031).</li>
+</ul>
+
+<h2>8.7 Robustness to degraded video (E16)</h2>
+<table>
+<tr><th><code>synthetic_er</code> condition</th><th class="n">Leak frames, every 10 + LK</th><th class="n">Leak frames, per-frame detection</th></tr>
+<tr><td>original</td><td class="n">0</td><td class="n">43</td></tr>
+<tr><td>low light (30% brightness + noise)</td><td class="n">0</td><td class="n">114</td></tr>
+<tr><td>JPEG quality 12</td><td class="n">0</td><td class="n">48</td></tr>
+<tr><td>11 px motion blur</td><td class="n">0</td><td class="n">63</td></tr>
+<tr><td>half resolution</td><td class="n">14</td><td class="n">80</td></tr>
+</table>
+<p>Tracking absorbs most degradations that make the detector miss intermittently. Half resolution is the exception: the smallest faces fall to about 12 px, below YuNet's reliable range, so there is nothing to track. On <code>synthetic_cross</code>, the tracked pipeline had 0 leaks under every degradation.</p>
+
+<h2>8.8 Speed for long videos (D-036)</h2>
+<p>Splitting a 3,000-frame clip into chunks analysed by parallel processes, with a 30-frame warm-up per chunk, gave 279 FPS with 4 workers against 160 FPS sequentially, with identical metrics. A first version seeked to each chunk's start; on one file the seek landed on the wrong frame and leaked 43 frames. Workers now reach their start by decoding forward.</p>
+
+<h2>8.9 Failure cases</h2>
+<figure><img src="../figures/failure_entry.png"><figcaption>Figure 11. Without backfill, a person entering between detections is exposed (frame 262) until the next detection (frame 270). Backfill now covers these frames.</figcaption></figure>
+<figure><img src="../figures/failure_rotation.png"><figcaption>Figure 12. Per-frame detection misses 5 faces rolled about 40° (left); detecting every 10 frames with LK tracking keeps all of them covered (right).</figcaption></figure>
+
+<!-- ============ 9 TESTING ============ -->
+<h1 id="testing">9. Testing</h1>
+<p>The project has an automated <code>pytest</code> suite of 22 test modules (about 1,900 lines) covering every <code>core/</code> module, the CLI, the launcher, the UI and the evaluation code. On the final build, <strong>161 tests passed and 4 were skipped</strong> (skips are tests that need optional models or tools not present) in about 3 minutes.</p>
+<table>
+<tr><th>Area</th><th>What is tested</th></tr>
+<tr><td>Geometry and types</td><td><code>Box.iou</code> and <code>Box.pad</code> edge cases, including boxes at the frame border</td></tr>
+<tr><td>Detectors</td><td><code>setInputSize</code> on resolution change, <code>None</code> guard, Haar/YuNet interface parity</td></tr>
+<tr><td>Tracking and association</td><td>LK forward-backward rejection, lost tracks, grace periods, duplicate merging, greedy vs Hungarian</td></tr>
+<tr><td>Redaction</td><td>Full opacity inside the face box, feathering outside, size-scaled kernels, mode outputs</td></tr>
+<tr><td>Pipeline</td><td>Analyse/render split, early detection, scene cuts, backfill, parallel chunks with identical output</td></tr>
+<tr><td>Offline guarantee (NFR-3)</td><td>A full pipeline run with socket connections blocked</td></tr>
+<tr><td>Security</td><td>Vault round-trip; wrong passphrase and tampered vault both fail cleanly</td></tr>
+<tr><td>Evaluation</td><td>Metric definitions (coverage, leak frames, ID switches) on hand-built cases</td></tr>
+</table>
+<p>The project was built in milestones (images, video baseline, tracking, UI, evaluation), each required to run end-to-end and meet its acceptance criteria before the next began. All milestone acceptance criteria in the specification were met.</p>
+
+<!-- ============ 10 LIMITATIONS ============ -->
+<h1 id="limits">10. Limitations and ethics</h1>
+<h2>10.1 Limitations</h2>
+<ul>
+  <li><strong>Synthetic-only video evaluation.</strong> Real footage adds subject motion blur, out-of-plane rotation (profile faces, which YuNet frequently misses), compression and clutter. E16 simulates some of this; it does not replace annotated real clips.</li>
+  <li><strong>Small faces at low resolution.</strong> At half resolution, 14 frames leak on <code>synthetic_er</code>. Faces under about 24 px are unreliable.</li>
+  <li><strong>Track IDs are not identities.</strong> A person who is fully hidden and reappears gets a new ID unless re-ID linking is on, so selective redaction must be re-checked after occlusions and scene cuts.</li>
+  <li><strong>Frozen boxes.</strong> When a tracker loses a moving face, its frozen box stays for 15 frames and may no longer cover the face.</li>
+  <li><strong>Backfill depth.</strong> A face that stays undetected for longer than the 10-frame buffer before its first detection is exposed for the earlier frames.</li>
+  <li><strong>Redaction strength.</strong> Pixelation at 5 blocks and full-strength blur defeated our recogniser, but stronger attackers exist. Only fill destroys the information, and hiding faces does not hide clothing, voice or context. Voice pitch shifting is reversible.</li>
+  <li><strong>Unmeasured extras.</strong> Text redaction and the profile cascade have no annotated test sets yet.</li>
+  <li><strong>Hardware.</strong> Timings are from an Apple M5; ratios, not absolute FPS, are what transfer to a mid-range laptop.</li>
+</ul>
+<h2>10.2 Ethical and privacy considerations</h2>
+<ul>
+  <li><strong>Local by design.</strong> Media never leaves the machine. The UI binds to localhost with usage statistics disabled, and a test enforces that the pipeline makes no network connections. The optional Gemini assistant is off unless a key is configured, and sends only aggregate counts when the user clicks.</li>
+  <li><strong>Safe defaults.</strong> Every detected face is redacted unless the user unticks it; audio and metadata are dropped unless the user opts in; the default strength is set by an attack rather than by eye.</li>
+  <li><strong>Honest messaging.</strong> The UI and README state that blur is the weakest mode, that pitch shifting is a disguise, and that the user must review the preview before publishing. The self-check reports residual detections rather than claiming the output is safe.</li>
+  <li><strong>Test data.</strong> Only public research test photographs (OpenCV samples, MIT-CMU) and clips synthesised from them were used; no new footage of people was collected.</li>
+  <li><strong>No identification.</strong> Face embeddings are used only to <em>leave out</em> people the user chose (allow-list), to link a track to itself, and to attack our own output; the tool never names anyone.</li>
+</ul>
+
+<!-- ============ 11 CONCLUSION ============ -->
+<h1 id="future">11. Conclusion and future work</h1>
+<h2>11.1 Conclusion</h2>
+<p>Periodic detection with optical-flow tracking was faster than per-frame detection on both clips and, where the detector missed hard poses, it was also safer: it removed every leaked frame on the first clip and stayed leak-free under low light, heavy compression and motion blur. Its remaining weakness, faces that appear between detections, was removed by tracking each new face backwards through a short frame buffer. Attacking the output with a face recogniser showed that the original blur default left most faces re-identifiable, and the defaults were changed accordingly.</p>
+<p>Several plausible extensions (Hungarian matching, Kalman coasting, a profile cascade, temporal smoothing) made no difference or made things worse on our data, and are reported as such. The two evaluation choices that made these trade-offs visible were a per-frame leak metric instead of averaged accuracy, and attacking the output instead of trusting that a mask was drawn.</p>
+<h2>11.2 Future work</h2>
+<ul>
+  <li>Annotate real, consented video clips (the annotation tool <code>eval/annotate.py</code> already supports keyframe annotation every 5 frames with interpolation) and re-run all experiments on the target laptop.</li>
+  <li>Build a profile-face and occlusion test set to measure the profile cascade and text redaction.</li>
+  <li>Extend the encrypted vault from images to video.</li>
+  <li>Evaluate against stronger attackers, such as face-restoration models applied before recognition.</li>
+  <li>Adaptive detection interval driven by measured motion and tracker confidence.</li>
+</ul>
+
+<!-- ============ REFERENCES ============ -->
+<h1 id="refs">References</h1>
+<ol>
+  <li>Course syllabus, Applications of AI (CSET381), B.Tech CSE 2023–27, Bennett University.</li>
+  <li>W. Wu, H. Peng, S. Yu. <em>YuNet: A Tiny Millisecond-level Face Detector</em>. Machine Intelligence Research, 2023.</li>
+  <li>OpenCV Zoo, YuNet model README and licence. github.com/opencv/opencv_zoo/tree/main/models/face_detection_yunet</li>
+  <li>OpenCV, <em>DNN-based Face Detection and Recognition</em> tutorial. docs.opencv.org/4.x/d0/dd4/tutorial_dnn_face.html</li>
+  <li>P. Viola, M. Jones. <em>Rapid Object Detection using a Boosted Cascade of Simple Features</em>. CVPR 2001.</li>
+  <li>B. D. Lucas, T. Kanade. <em>An Iterative Image Registration Technique with an Application to Stereo Vision</em>. IJCAI 1981.</li>
+  <li>J.-Y. Bouguet. <em>Pyramidal Implementation of the Lucas Kanade Feature Tracker</em>. Intel Corporation, 2001.</li>
+  <li>J. Shi, C. Tomasi. <em>Good Features to Track</em>. CVPR 1994.</li>
+  <li>Z. Kalal, K. Mikolajczyk, J. Matas. <em>Forward-Backward Error: Automatic Detection of Tracking Failures</em>. ICPR 2010.</li>
+  <li>A. Lukežič et al. <em>Discriminative Correlation Filter with Channel and Spatial Reliability</em> (CSRT). CVPR 2017.</li>
+  <li>J. F. Henriques et al. <em>High-Speed Tracking with Kernelized Correlation Filters</em> (KCF). IEEE TPAMI, 2015.</li>
+  <li>H. W. Kuhn. <em>The Hungarian Method for the Assignment Problem</em>. Naval Research Logistics Quarterly, 1955.</li>
+  <li>R. E. Kalman. <em>A New Approach to Linear Filtering and Prediction Problems</em>. Journal of Basic Engineering, 1960.</li>
+  <li>Y. Zhong, W. Deng. <em>SFace: Sigmoid-Constrained Hypersphere Loss for Robust Face Recognition</em>. IEEE TIP, 2021.</li>
+  <li>M. Liao et al. <em>Real-time Scene Text Detection with Differentiable Binarization</em> (DB). AAAI 2020.</li>
+  <li>R. McPherson, R. Shokri, V. Shmatikov. <em>Defeating Image Obfuscation with Deep Learning</em>. arXiv:1609.00408, 2016.</li>
+  <li>Government of India. <em>Digital Personal Data Protection Act</em>, 2023.</li>
+  <li>OpenCV <em>Optical Flow</em> and <em>Cascade Classifier</em> tutorials; FFmpeg documentation; Streamlit configuration documentation.</li>
+</ol>
+
+<!-- ============ APPENDIX A ============ -->
+<h1 id="appendix">Appendix A: Design decisions</h1>
+<p>Every design trade-off was recorded in <code>docs/DECISIONS.md</code> at the time it was made, with context, decision and consequence. The index:</p>
+<table style="font-size:8.6pt">
+<tr><th>ID</th><th>Decision</th><th>ID</th><th>Decision</th></tr>
+<tr><td>D-001</td><td>YuNet as the primary detector</td><td>D-019</td><td>Temporal smoothing offered, off by default</td></tr>
+<tr><td>D-002</td><td>Detect every N frames, track in between</td><td>D-020</td><td>Rectangle masks as "maximum coverage"</td></tr>
+<tr><td>D-003</td><td>Pixelation as the default mode</td><td>D-021</td><td>Review UI on interactive components</td></tr>
+<tr><td>D-004</td><td>Dynamic-input YuNet export for OpenCV 5</td><td>D-022</td><td>Tiled small-face detection, off by default</td></tr>
+<tr><td>D-005</td><td>Grace period counted in frames</td><td>D-023</td><td>Coasting lost tracks, off by default</td></tr>
+<tr><td>D-006</td><td>Padding 0.25 per side</td><td>D-024</td><td>Threshold 0.6 confirmed on real photos</td></tr>
+<tr><td>D-007</td><td>Feather outward, not inward</td><td>D-025</td><td>Allow-list by local face verification</td></tr>
+<tr><td>D-008</td><td>Track before associating</td><td>D-026</td><td>Backfill new faces by tracking backwards</td></tr>
+<tr><td>D-009</td><td>Greedy association instead of Hungarian</td><td>D-027</td><td>Stronger defaults, set by attacking the output</td></tr>
+<tr><td>D-010</td><td>Separate analyse and render passes</td><td>D-028</td><td>Self-check re-scans every export</td></tr>
+<tr><td>D-011</td><td>Re-encode output to H.264 with ffmpeg</td><td>D-029</td><td>Hungarian offered, greedy stays default</td></tr>
+<tr><td>D-012</td><td>Separate drift cap for followed tracks</td><td>D-030</td><td>Kalman offered, freeze stays default</td></tr>
+<tr><td>D-013</td><td>Four LK pyramid levels</td><td>D-031</td><td>Re-ID linking by appearance, opt-in</td></tr>
+<tr><td>D-014</td><td>LK on a search window around each face</td><td>D-032</td><td>Haar profile-face fallback, opt-in</td></tr>
+<tr><td>D-015</td><td>Manual boxes with live preview</td><td>D-033</td><td>Voice: keep, pitch or mute</td></tr>
+<tr><td>D-016</td><td>Edits apply to stored analysis</td><td>D-034</td><td>Text detector, never a recogniser</td></tr>
+<tr><td>D-017</td><td>Detect early when tracker and detector disagree</td><td>D-035</td><td>Encrypted vault for reversible redaction</td></tr>
+<tr><td>D-018</td><td>Scene cuts need histogram and layout change</td><td>D-036</td><td>Parallel chunks with warm-up, no seeking</td></tr>
+</table>
+
+<!-- ============ APPENDIX B ============ -->
+<h1 id="appendixb">Appendix B: Running the project</h1>
+<h2>Install</h2>
+<pre>git clone https://github.com/testing-archit/FaceGuard.git faceguard
+cd faceguard
+python -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r requirements.txt        # opencv-contrib-python, not opencv-python
+python scripts/download_model.py       # only if models/ is missing</pre>
+<p>Requires Python 3.10+ and ffmpeg on the PATH. Alternatively, double-click <code>FaceGuard.command</code> (macOS), <code>FaceGuard.bat</code> (Windows) or run <code>FaceGuard.sh</code> (Linux).</p>
+<h2>Run</h2>
+<pre>streamlit run ui/app.py                                # UI at http://localhost:8501
+python cli.py --input clip.mp4 --output out.mp4 --mode pixelate --verify</pre>
+<h2>Reproduce the results</h2>
+<pre>python scripts/fetch_samples.py          # public OpenCV test photos
+python scripts/make_synthetic_clip.py    # 20 s clip, exact ground truth
+python scripts/make_crossing_clip.py     # 15 s clip: occlusion, crossing, entry
+python eval/run_experiments.py --config eval/experiments.yaml
+pytest -q</pre>
+<h2>Main command-line options</h2>
+<table>
+<tr><th>Flag</th><th>Default</th><th>Meaning</th></tr>
+<tr><td><code>--mode</code></td><td>pixelate</td><td>blur, pixelate or fill</td></tr>
+<tr><td><code>--detector</code></td><td>yunet</td><td>yunet or haar</td></tr>
+<tr><td><code>--tracker</code></td><td>lk</td><td>lk, csrt, kcf or none</td></tr>
+<tr><td><code>--detect-interval</code></td><td>10</td><td>Run the detector every N frames</td></tr>
+<tr><td><code>--conf</code></td><td>0.6</td><td>Detection confidence threshold</td></tr>
+<tr><td><code>--padding</code></td><td>0.25</td><td>Box expansion per side</td></tr>
+<tr><td><code>--shape</code></td><td>ellipse</td><td>ellipse or rect</td></tr>
+<tr><td><code>--backfill</code></td><td>10</td><td>Frames to track each new face backwards (0 = off)</td></tr>
+<tr><td><code>--keep-audio</code>, <code>--voice</code></td><td>off, keep</td><td>Mux audio; keep, pitch or mute the voice</td></tr>
+<tr><td><code>--verify</code></td><td>off</td><td>Re-scan the export for faces still detectable</td></tr>
+<tr><td><code>--workers</code></td><td>1</td><td>Parallel analysis chunks</td></tr>
+</table>
+
+</body>
+</html>

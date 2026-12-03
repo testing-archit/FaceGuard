@@ -1,0 +1,355 @@
+\documentclass[conference]{IEEEtran}
+\IEEEoverridecommandlockouts
+
+% Overleaf (pdfLaTeX) uses Times via IEEEtran; XeTeX builds need it set explicitly.
+\usepackage{iftex}
+\ifXeTeX
+  \usepackage{fontspec}
+  \setmainfont[Extension=.otf,UprightFont=*-regular,BoldFont=*-bold,ItalicFont=*-italic,BoldItalicFont=*-bolditalic]{texgyretermes}
+\fi
+
+\usepackage{cite}
+\usepackage{amsmath,amssymb,amsfonts}
+\usepackage{graphicx}
+\usepackage{textcomp}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{url}
+\usepackage[hidelinks]{hyperref}
+
+\graphicspath{{figures/}}
+\newcommand{\code}[1]{\texttt{#1}}
+
+\begin{document}
+
+\title{FaceGuard: Offline Face Detection, Tracking and Redaction for Images and Videos}
+
+\author{\IEEEauthorblockN{Archit Gupta}
+\IEEEauthorblockA{\textit{School of Computer Science} \\
+\textit{Engineering \& Technology} \\
+\textit{Bennett University}\\
+Greater Noida, India}
+\and
+\IEEEauthorblockN{Avni Saini}
+\IEEEauthorblockA{\textit{School of Computer Science} \\
+\textit{Engineering \& Technology} \\
+\textit{Bennett University}\\
+Greater Noida, India}
+}
+
+\maketitle
+
+\begin{abstract}
+FaceGuard is a local desktop tool that detects faces in photos and short videos, lets the user choose which faces to hide and correct misses, and exports a redacted copy without any network access. It combines a pretrained convolutional face detector (YuNet), sparse pyramidal Lucas-Kanade optical flow on Shi-Tomasi corners, IoU-based track association, backward tracking of newly found faces, and elliptical masks for blur, pixelation or solid fill. We evaluate it by \emph{leak frames}: the number of frames in which any face is less than 90\% covered, because a single exposed frame defeats a redaction tool. On a 20\,s synthetic clip with exact per-frame ground truth, detecting every 10 frames and tracking in between ran at 1.50$\times$ the throughput of per-frame detection (112.7 vs.\ 75.2 FPS) and reduced leak frames from 43 to 0, because tracking covers frames in which the detector misses rotated faces. On a second clip built to stress occlusion and entry, the same setting first leaked 8 frames while a new face entered between detections; tracking each new face backwards over the last 10 buffered frames removed all of them. Finally, we attacked our own output with a face recogniser: at the original blur strength, 52 of 76 redacted faces were re-identified among 76 candidates. This led to stronger defaults, at which none were.
+\end{abstract}
+
+\begin{IEEEkeywords}
+face detection, face redaction, optical flow, object tracking, privacy, YuNet, Lucas-Kanade
+\end{IEEEkeywords}
+
+%=====================================================================
+\section{Introduction}
+People publishing event, classroom or street footage capture bystanders who did not consent. Facial images are personal data under India's Digital Personal Data Protection Act 2023~\cite{dpdp2023} and the GDPR~\cite{gdpr2016}. Manual frame-by-frame redaction in a video editor is slow enough that it is often skipped, and cloud redaction services require uploading the very faces that should be protected. Automated detection helps, but detectors miss faces, so a redaction tool must make misses visible and correctable, and its evaluation must count exposed frames rather than average accuracy.
+
+This paper describes FaceGuard, a CPU-only tool that runs entirely on the user's machine. Its objectives are: (i) an image workflow with detection, per-person selection, manual correction and export; (ii) a video workflow that compares per-frame detection with periodic detection plus tracking; and (iii) an evaluation of detection errors, redaction coverage, speed, robustness and failure cases. Our contributions are:
+\begin{itemize}
+  \item a leak-frame metric and an evaluation harness with exact per-frame ground truth;
+  \item evidence that periodic detection with optical-flow tracking is both faster \emph{and} safer than per-frame detection;
+  \item \emph{backfill}, which tracks a newly detected face backwards through a short frame buffer to cover the frames before its first detection;
+  \item an adversarial check of the output with a face recogniser, which led to stronger redaction defaults.
+\end{itemize}
+
+%=====================================================================
+\section{Related Work}
+\textbf{Face detection.} The Viola-Jones cascade~\cite{viola2001} uses boosted Haar-like features and remains a common classical baseline. YuNet~\cite{yunet,opencvdnnface} is a lightweight convolutional detector distributed with OpenCV that outputs a box, five landmarks and a score per face.
+
+\textbf{Tracking.} Lucas-Kanade optical flow~\cite{lucas1981} estimates motion under brightness constancy; its pyramidal form~\cite{bouguet2000} handles larger displacements, and Shi-Tomasi corners~\cite{shi1994} give points that track well. The forward-backward error~\cite{kalal2010} detects unreliable point tracks. Correlation-filter trackers such as KCF~\cite{henriques2015} and CSRT~\cite{lukezic2017} are standard alternatives.
+
+\textbf{Redaction strength.} McPherson \emph{et al.}~\cite{mcpherson2016} showed that blurring and pixelation can be defeated by learned recognisers, which motivates measuring identifiability of the output rather than only mask coverage. We use SFace~\cite{zhong2021sface} as the attacker.
+
+%=====================================================================
+\section{Comparison with Existing Solutions}\label{sec:comparison}
+Several tools already address face redaction. We compare them against the requirements of our problem: private (offline) processing, automatic detection that survives detector misses, and per-person review.
+
+\begin{itemize}
+  \item \textbf{Manual masking in video editors} (Adobe Premiere Pro, DaVinci Resolve). The user draws a mask over every face and runs the editor's mask tracker. Resolve has no built-in automatic face blur~\cite{blurmeresolve}. It works offline, but every face must be found and corrected by hand, which is slow enough that it is often skipped.
+  \item \textbf{YouTube Studio Face blur.} Faces are detected on YouTube's servers and shown as thumbnails; the creator picks which to blur and can adjust the boxes~\cite{youtubeblur}. It requires uploading the video to YouTube and works only for videos published there.
+  \item \textbf{deface}~\cite{deface}. An open-source command-line tool that runs offline with the CenterFace detector. It detects each frame independently, with no tracking, no choice of who to hide and no review step.
+  \item \textbf{Commercial platforms} such as brighter AI Redact offer cloud or on-premise deployment for organisations, with pricing on request~\cite{brighterai}.
+  \item \textbf{Cloud face-detection APIs} return face boxes for uploaded media; the developer must build the redaction, and the faces are sent to a third party.
+\end{itemize}
+
+\begin{figure}[!htb]
+  \centering
+  \includegraphics[width=0.95\columnwidth]{comparison_col.png}
+  \caption{FaceGuard compared with existing face-redaction options, from each tool's public documentation. The criteria are the requirements of our problem statement, so the score measures fit to this problem, not overall quality.}
+  \label{fig:comparison}
+\end{figure}
+
+Fig.~\ref{fig:comparison} summarises the comparison. FaceGuard improves on these options in four ways:
+\begin{itemize}
+  \item \textbf{Privacy by construction.} Unlike YouTube Studio and cloud APIs, media never leaves the machine; a test blocks network access for a full pipeline run.
+  \item \textbf{Robust to detector misses.} Unlike per-frame tools such as \code{deface}, FaceGuard tracks each face between detections and backfills new faces backwards in time. Per-frame detection leaked 43 frames on our rotation clip where tracking leaked none (Section~\ref{sec:results}). We did not benchmark \code{deface} itself, so this shows the weakness of the per-frame design rather than of that tool.
+  \item \textbf{Automatic, yet reviewable.} Unlike manual editors, faces are found and followed automatically; unlike \code{deface}, the user chooses who to hide, deletes false positives, draws boxes for misses and is pointed to unconfirmed frames.
+  \item \textbf{Measured strength.} None of the other options reports whether its output can be re-identified. FaceGuard's defaults were set by attacking the output with a face recogniser, and every export is re-scanned.
+\end{itemize}
+Commercial tools and editors offer more polished interfaces and scale, and our video evaluation is so far synthetic (Section~\ref{sec:results}).
+
+%=====================================================================
+\section{System Design}
+FaceGuard is a single local Python application built on OpenCV. \code{core/} holds all vision logic and imports no user-interface code, \code{cli.py} runs it headless, \code{ui/app.py} is a Streamlit front end bound to localhost with usage statistics disabled, and \code{eval/} holds annotation, metrics and experiments.
+
+Video processing is split into \textbf{analyse} (decode, detect, track and associate, storing only boxes per track per frame) and \textbf{render} (decode again and redact the stored boxes of the selected tracks). Render never re-runs detection, so the person the user unticks is exactly the person left visible (Fig.~\ref{fig:selective}). Frames are streamed, so a 30\,s 720p clip is never held in memory.
+
+The review interface shows numbered overlays with scores, a per-track redact toggle and delete, and a frame scrubber with original and redacted previews. Manual boxes can be followed by the tracker, held still, or interpolated to a second keyframe box. Frames where a box is a tracker estimate not confirmed by the detector are flagged on the timeline. Export re-encodes the image (no EXIF copied) or the video to H.264; audio is dropped unless the user opts in and is then muxed back with FFmpeg~\cite{ffmpeg}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{selective.png}
+  \caption{Selective redaction: six faces hidden, one deliberately left visible by unticking that person.}
+  \label{fig:selective}
+\end{figure}
+
+%=====================================================================
+\section{Methods}
+\subsection{Detection}
+YuNet is run through \code{cv2.FaceDetectorYN} at score threshold 0.6 and NMS threshold 0.3, with the input size updated for every new frame size. A Haar cascade~\cite{viola2001} is the classical baseline behind the same interface.
+
+\subsection{Tracking}
+Up to 40 Shi-Tomasi corners are seeded inside each face box. Pyramidal LK (4 levels, $21\times21$ window) tracks them, and a forward-backward check discards points that do not return within 1\,px. The box moves by the median displacement and scales by the median ratio of pairwise point distances. Flow runs on a crop of the box plus a margin, not on the full frame: a first full-frame implementation built two pyramids per face per call and was slower than per-frame detection.
+
+\subsection{Association and Scheduling}
+All trackers update first, then detections are matched greedily to tracks at IoU $\geq 0.3$ and re-anchor them. A tracked face survives 60 frames without a detector match; a lost one keeps its frozen box for 15 frames; both stay redacted. The detector runs every $N=10$ frames, and additionally after a tracker loses a face and every 3 frames while a tracked face went unmatched by the last detection. Scene cuts, detected by a simultaneous drop in grey-histogram correlation and in normalised cross-correlation of a $32\times32$ thumbnail, end all tracks and trigger detection.
+
+\subsection{Backfill}
+The last 10 frames are kept in a buffer. When a face is first detected, its tracker runs from the detection back through the buffer, and the resulting boxes are written into those frames before they are rendered. This works because the brightness-constancy assumption of optical flow holds in either direction of time.
+
+\subsection{Redaction}
+Each box is padded by a fraction $p$ of its size per side, and the ellipse inscribed in the padded box is drawn, blurred, and mapped by $\mathrm{clip}(2\alpha, 0, 1)$ so that the inside is fully opaque and the soft edge lies outside. For the ellipse to contain the corners of the face box,
+\begin{equation}
+  p \;\geq\; \frac{\sqrt{2}-1}{2} \approx 0.207,
+  \label{eq:pad}
+\end{equation}
+and we use $p=0.25$. Blur kernels and pixel blocks scale with face size. The three modes are shown in Fig.~\ref{fig:modes}.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{modes.png}
+  \caption{Redaction modes, strongest to weakest: solid fill, pixelation, Gaussian blur.}
+  \label{fig:modes}
+\end{figure}
+
+%=====================================================================
+\section{Evaluation Setup}
+\subsection{Metrics}
+\begin{itemize}
+  \item \textbf{Leak frames} (headline): frames with at least one ground-truth face under 90\% mask coverage, as a raw count.
+  \item \textbf{Coverage}: fraction of each ground-truth box under the union of applied masks ($\alpha \geq 0.5$), computed with the renderer's own mask function.
+  \item \textbf{Precision, recall, F1} at IoU 0.5 with one-to-one matching, and a precision-recall curve.
+  \item \textbf{Throughput}: frames per second of the processing loop over 3 runs (mean $\pm$ sample standard deviation), and detector calls.
+  \item \textbf{Identity}: track IDs per person and ID switches.
+\end{itemize}
+
+\subsection{Data}
+Table~\ref{tab:data} lists the datasets. The two clips are generated by animating real group photographs, so face boxes are known exactly in every frame. \textbf{No hand-annotated real video is included}: the motion is 2D, there is no out-of-plane head rotation or real motion blur, and the clips contain no non-face clutter. The video results therefore demonstrate mechanisms, not field accuracy. Seven public OpenCV/MIT-CMU test photographs (76 faces) are used for the image experiments.
+
+\begin{table}[t]
+\caption{Evaluation datasets}
+\label{tab:data}
+\centering
+\footnotesize
+\begin{tabular}{@{}p{2.0cm}p{4.2cm}r@{}}
+\toprule
+Set & Content & Frames \\
+\midrule
+\code{synthetic\_er} & 6-person photo: static, slow pan, $\pm40^\circ$ roll, whip pan, low light, zoom-out to $\sim$17\,px faces & 600 \\
+\code{synthetic\_cross} & 3 faces on plain background: two cross (one fully hidden), one enters from the edge & 450 \\
+Synthetic stills & Every 15th frame of \code{synthetic\_er} (240 faces) & 40 \\
+Real photos & Public OpenCV test photos (76 faces) & 7 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+All timings are from an Apple M5 CPU (10 cores) with Python 3.13 and OpenCV 5.0; ratios between configurations are the transferable result.
+
+%=====================================================================
+\section{Results}\label{sec:results}
+\subsection{Tracking Makes Redaction Faster and Safer}
+Table~\ref{tab:tracking} compares per-frame detection with periodic detection plus LK tracking. All 43 per-frame leaks on \code{synthetic\_er} occur in the rotation segment, where YuNet misses faces rolled about $40^\circ$. Per-frame detection has no memory, so each miss is an exposed frame and a new ID (174 IDs for 6 people). LK keeps following those faces (Fig.~\ref{fig:rotation}), so leak frames went \emph{down} while the detector ran 8$\times$ less often.
+
+\begin{table}[t]
+\caption{Per-frame detection vs.\ detection every 10 frames with LK tracking}
+\label{tab:tracking}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Clip & Configuration & FPS & Det. & Leaks & IDs \\
+\midrule
+er    & per-frame              & $75.2\pm0.7$  & 600 & \textbf{43} & 174 \\
+er    & every 10 + LK          & $112.7\pm0.7$ & 72  & \textbf{0}  & 6 \\
+cross & per-frame              & $78.9\pm1.4$  & 450 & \textbf{0}  & 4 \\
+cross & every 10 + LK          & $173.3\pm2.8$ & 61  & \textbf{8}  & 4 \\
+cross & + backfill 10 (default)& $158.2\pm0.3$ & 61  & \textbf{0}  & 4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure*}[t]
+  \centering
+  \includegraphics[width=0.9\textwidth]{failure_rotation.png}
+  \caption{Rotation segment of \code{synthetic\_er} (frame 281, faces rolled $\sim40^\circ$). Left: per-frame detection with no tracking leaves five faces exposed (red). Right: detection every 10 frames with Lucas-Kanade tracking leaves none.}
+  \label{fig:rotation}
+\end{figure*}
+
+On \code{synthetic\_cross}, without backfill, all 8 leaks are in the entry segment: a new face is visible before the next scheduled detection, and no forward tracker can cover a face nobody has detected yet (Fig.~\ref{fig:entry}). With 5 frames of backfill, 3 entry leaks remain; with 10 or more, none. The cost is 18 backfilled face-frames that start slightly before the ground truth counts the face as visible (precision 0.944 $\rightarrow$ 0.935), memory for 10 frames, and a writer that runs 10 frames behind the analysis.
+
+With backfill on, every tracker tested except ``hold still'' reaches 0 leaks on both clips. CSRT runs at 20.4\,FPS and KCF at 50.7\,FPS (with 116 IDs for 6 people on \code{synthetic\_er}), against 112.7\,FPS for LK. Fig.~\ref{fig:interval} shows throughput and leak frames as the detection interval varies.
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=\columnwidth]{failure_entry.png}
+  \caption{Entry failure without backfill: a person entering between detections is exposed at frame 262 until the next detection at frame 270. Backfill covers these frames.}
+  \label{fig:entry}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\columnwidth]{fps_vs_interval.png}\\[2pt]
+  \includegraphics[width=0.85\columnwidth]{leakframes_vs_interval.png}
+  \caption{Throughput (top) and leak frames (bottom) against detection interval $N$, with per-frame detection as dashed baselines.}
+  \label{fig:interval}
+\end{figure}
+
+\subsection{Early Detection and Occlusion}
+Before backfill was added, the leaks during the crossing were traced to the hidden face's points latching onto the shoulder of the person in front: the track was never ``lost''. Re-running the detector every 3 frames while a tracked face is unconfirmed removed the 5 crossing leaks at a cost of 6\% of throughput. With backfill on, all scheduling policies reach 0 leak frames; the early-detection rule is kept because it re-acquires faces sooner and keeps IDs stable.
+
+\subsection{Detectors}
+Table~\ref{tab:detectors} compares the two detectors. YuNet was both more accurate and about 2.5$\times$ faster than the Haar cascade on this CPU. Haar's recall collapses on rolled faces (0.50) and on faces under 40\,px (0.44); YuNet's only misses are rolled faces (Fig.~\ref{fig:condition}). YuNet's average precision on the stills is 0.992 (Fig.~\ref{fig:pr}). Lowering the threshold to 0.3 raised recall from 0.975 to 0.983 with no false positives, but because the stills contain no face-like clutter the default stays at 0.6.
+
+\begin{table}[t]
+\caption{Detector comparison (IoU 0.5)}
+\label{tab:detectors}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3.5pt}
+\begin{tabular}{@{}llrrrr@{}}
+\toprule
+Set & Detector & P & R & F1 & ms/img \\
+\midrule
+Synthetic stills & YuNet & 1.000 & 0.975 & 0.987 & 10.1 \\
+Synthetic stills & Haar  & 0.745 & 0.829 & 0.785 & 25.4 \\
+Real photos      & YuNet & 1.000 & 1.000 & 1.000 & 6.5 \\
+Real photos      & Haar  & 0.947 & 0.947 & 0.947 & 23.4 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.9\columnwidth]{condition_breakdown.png}
+  \caption{Recall of YuNet and Haar per condition and face size.}
+  \label{fig:condition}
+\end{figure}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.75\columnwidth]{pr_curve.png}
+  \caption{Precision-recall curves for YuNet and Haar operating points on the synthetic stills and the real photos.}
+  \label{fig:pr}
+\end{figure}
+
+\subsection{Mask Padding}
+Table~\ref{tab:padding} sweeps the padding $p$. The measured jump between 0.10 and 0.20 matches the geometric threshold of~\eqref{eq:pad} (Fig.~\ref{fig:padding}). The default 0.25 leaves a margin for imperfect boxes at the cost of hiding about twice the detector box area.
+
+\begin{table}[t]
+\caption{Padding sweep on \code{synthetic\_er}}
+\label{tab:padding}
+\centering
+\footnotesize
+\begin{tabular}{@{}rrrr@{}}
+\toprule
+Padding $p$ & Coverage & Leak frames & Mask / box area \\
+\midrule
+0.00 & 0.834 & 600 & 0.89 \\
+0.10 & 0.966 & 32  & 1.26 \\
+0.20 & 0.999 & 0   & 1.70 \\
+0.25 (default) & 1.000 & 0 & 1.93 \\
+0.30 & 1.000 & 0   & 2.19 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[t]
+  \centering
+  \includegraphics[width=0.85\columnwidth]{padding_sweep.png}
+  \caption{Mean face coverage against padding for elliptical and rectangular masks; the dotted line marks $(\sqrt{2}-1)/2$.}
+  \label{fig:padding}
+\end{figure}
+
+\subsection{Attacking the Output}
+Coverage shows that a mask was applied, not that it works. For each of the 76 faces in the real photos, we redacted the image and attacked the output: YuNet was re-run at threshold 0.3, and SFace~\cite{zhong2021sface} compared the redacted face with its original, using the original landmarks for alignment (the attacker's best case). Table~\ref{tab:attack} shows that at the old default strength, blur was not anonymisation in any meaningful sense. The defaults were changed on this evidence, and the same check now runs on every export. Full-strength blur still \emph{looks like a face} to YuNet (69 of 76), but SFace matched none of them; fill's single rank-1 hit is at chance level.
+
+\begin{table}[t]
+\caption{Re-identification of redacted faces (76 faces, 76 candidates)}
+\label{tab:attack}
+\centering
+\footnotesize
+\setlength{\tabcolsep}{3pt}
+\begin{tabular}{@{}lrrr@{}}
+\toprule
+Setting & Detectable & Matchable & Rank-1 \\
+\midrule
+Blur 0.35 (old default)    & 75 & 43 & \textbf{52} \\
+Blur 1.0 (new default)     & 69 & 0  & 0 \\
+Pixelate 8 blocks (old)    & 33 & 1  & 3 \\
+Pixelate 5 blocks (new)    & 3  & 0  & 0 \\
+Solid fill                 & 2  & 0  & 1 \\
+\bottomrule
+\multicolumn{4}{@{}p{0.95\columnwidth}@{}}{\scriptsize Detectable: YuNet score $\geq 0.3$. Matchable: SFace cosine similarity $> 0.363$. Rank-1: the original is the closest of 76 candidates.}
+\end{tabular}
+\end{table}
+
+\subsection{Negative Results}
+Hungarian assignment gave results identical to greedy association on both clips with both trackers. Kalman coasting of lost tracks made no difference with LK, which never lost a face; with KCF it made leaks worse (freeze 0, constant velocity 11, Kalman 12) because the frozen box was already where the face reappeared. A profile-face cascade found nothing new on our data and added 6 false positives at about 6$\times$ the detection time. Re-identification linking with SFace removed the one ID switch on the crossing clip, but with KCF on \code{synthetic\_er} one of its 74 links joined two different people, so it is opt-in.
+
+\subsection{Robustness and Speed}
+Table~\ref{tab:robust} degrades \code{synthetic\_er}. Tracking absorbs degradations that make the detector miss intermittently; half resolution is the exception, because the smallest faces fall to about 12\,px, below YuNet's reliable range. For long videos, splitting a 3{,}000-frame clip into chunks analysed in parallel (with a 30-frame warm-up per chunk) raised throughput from 160\,FPS sequentially to 279\,FPS with 4 workers, with identical metrics.
+
+\begin{table}[t]
+\caption{Leak frames on degraded versions of \code{synthetic\_er}}
+\label{tab:robust}
+\centering
+\footnotesize
+\begin{tabular}{@{}lrr@{}}
+\toprule
+Condition & Every 10 + LK & Per-frame \\
+\midrule
+Original                & 0  & 43 \\
+Low light (30\% + noise)& 0  & 114 \\
+JPEG quality 12         & 0  & 48 \\
+11\,px motion blur      & 0  & 63 \\
+Half resolution         & 14 & 80 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+%=====================================================================
+\section{Limitations}
+\begin{itemize}
+  \item \textbf{Synthetic video evaluation.} Real footage adds motion blur, out-of-plane rotation (profile faces, which YuNet frequently misses), compression and clutter. The degradation study simulates some of this but does not replace annotated real clips.
+  \item \textbf{Small faces.} At half resolution, 14 frames leak.
+  \item \textbf{Track IDs are not identities.} A fully hidden person who reappears gets a new ID unless re-ID linking is on, so selections must be re-checked after occlusions and scene cuts.
+  \item \textbf{Backfill depth.} A face undetected for longer than the 10-frame buffer before its first detection is exposed for the earlier frames.
+  \item \textbf{Redaction strength.} Our recogniser was defeated by full-strength blur and 5-block pixelation, but stronger attackers exist~\cite{mcpherson2016}. Only fill destroys the information, and face redaction alone does not hide clothing, voice or context.
+\end{itemize}
+
+%=====================================================================
+\section{Conclusion}
+Periodic detection with optical-flow tracking was faster than per-frame detection on both clips and, where the detector missed hard poses, also safer: it removed every leaked frame on the first clip and stayed leak-free under low light, heavy compression and motion blur. Its remaining cost, exposure of faces that appear between detections, was removed by tracking each new face backwards through a short frame buffer. Attacking the output with a face recogniser showed that the original blur default was re-identifiable for most faces, and the defaults were changed accordingly. Several plausible extensions (Hungarian matching, Kalman coasting, a profile cascade) made no difference or made things worse on our data. The leak-frame metric and the output attack are what made these trade-offs visible. Future work is evaluation on annotated, consented real footage.
+
+\bibliographystyle{IEEEtran}
+\bibliography{refs}
+
+\end{document}
