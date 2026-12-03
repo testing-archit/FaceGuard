@@ -14,6 +14,7 @@ from __future__ import annotations
 import html
 import io
 import json
+import os
 import sys
 import zipfile
 from dataclasses import replace
@@ -22,6 +23,7 @@ from pathlib import Path
 import cv2
 import numpy as np
 import streamlit as st
+from streamlit.errors import StreamlitSecretNotFoundError
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT))
@@ -57,6 +59,8 @@ from core.recognition import available as allow_available  # noqa: E402
 from core.types import DETECTORS, VOICES, Box, Config, Detection, Track  # noqa: E402
 from core.video_io import VideoReader, limit_warnings  # noqa: E402
 from ui.components import face_canvas, timeline  # noqa: E402
+from ui.gemini import LIVE_MODEL, GeminiError, create_live_token, generate_review  # noqa: E402
+from ui.gemini_live import live_session  # noqa: E402
 
 # Settings that change what analysis finds; changing them needs a re-run.
 ANALYSIS_KEYS = ("detector", "conf_threshold", "tile_grid", "tracker", "detect_interval", "smooth_window",
@@ -268,7 +272,7 @@ def sidebar() -> Config:
         st.divider()
         st.button("Reset session", icon=":material/restart_alt:", width="stretch", on_click=reset,
                   help="Deletes the upload, previews and exports from this computer.")
-        st.markdown('<div class="fg-foot">Runs locally. No uploads, no account, no network.</div>',
+        st.markdown('<div class="fg-foot">Face detection and redaction run locally.</div>',
                     unsafe_allow_html=True)
 
     return replace(
@@ -770,7 +774,74 @@ def new_box_panel(s, cfg: Config, base: np.ndarray, frame: int, n_frames: int) -
             st.rerun()
 
 
-# --- export ----------------------------------------------------------------
+# --- Gemini review and export ----------------------------------------------
+
+
+def gemini_review(s, cfg: Config) -> None:
+    with st.expander("Gemini review assistant"):
+        st.caption("Generate a summary and a checklist. This sends counts and settings to Google. "
+                   "Your media, filenames, and face data stay on this device.")
+        api_key = os.getenv("GEMINI_API_KEY", "").strip()
+        if not api_key:
+            try:
+                api_key = str(st.secrets.get("GEMINI_API_KEY", "")).strip()
+            except StreamlitSecretNotFoundError:
+                pass
+        if not api_key:
+            st.info("Set GEMINI_API_KEY in your environment or in .streamlit/secrets.toml, then restart FaceGuard.")
+            return
+
+        faces = [t for t in s.tracks if t.source != TEXT_SOURCE]
+        details = {
+            "media_type": s.kind,
+            "face_tracks_hidden": sum(t.redact for t in faces),
+            "face_tracks_visible": sum(not t.redact for t in faces),
+            "manual_face_tracks": sum(t.source == "manual" for t in faces),
+            "hidden_text_regions": sum(t.redact for t in s.tracks if t.source == TEXT_SOURCE),
+            "mask_effect": MODE_LABELS[cfg.mode],
+            "mask_shape": SHAPE_LABELS[cfg.mask_shape],
+            "padding_per_side_percent": round(100 * cfg.padding),
+        }
+        if s.kind == "video":
+            details["frames_flagged_for_review"] = len(flagged_frames(faces))
+            details["export_audio_setting"] = cfg.voice if cfg.keep_audio else "mute"
+        if s.export and s.get("verify") is not None:
+            details["last_export_self_check"] = {
+                "frames_checked": s.verify.frames_checked,
+                "frames_with_faces_detected_inside_hidden_regions": len(s.verify.residual_frames),
+            }
+
+        signature = (s.upload_id, s.editor_version, details)
+        if st.button("Generate summary and checklist", icon=":material/auto_awesome:"):
+            s.pop("gemini_review", None)
+            try:
+                with st.spinner("Generating review…"):
+                    s.gemini_review = (signature, generate_review(api_key, details))
+            except GeminiError as exc:
+                st.error(str(exc))
+        result = s.get("gemini_review")
+        if result is not None and result[0] == signature:
+            st.text(result[1])
+
+        st.markdown("**Gemini Live**")
+        st.caption("Ask about your review and hear spoken replies. Connecting sends a snapshot of "
+                   "your review counts and settings to Google. Turning on the microphone streams its audio.")
+        live = s.get("gemini_live")
+        if live is not None and live[0] != signature:
+            s.pop("gemini_live", None)
+            live = None
+        if st.button("Connect to Gemini Live"):
+            s.pop("gemini_live", None)
+            live = None
+            try:
+                with st.spinner("Starting Gemini Live…"):
+                    token = create_live_token(api_key, details)
+                s.gemini_live_session_id = s.get("gemini_live_session_id", 0) + 1
+                live = s.gemini_live = (signature, token, s.gemini_live_session_id)
+            except GeminiError as exc:
+                st.error(str(exc))
+        if live is not None:
+            live_session(live[1], LIVE_MODEL, live[2])
 
 
 def export(s, cfg: Config) -> None:
@@ -935,6 +1006,7 @@ def single(s, cfg: Config) -> None:
         people(s, frame)
     st.divider()
     export(s, cfg)
+    gemini_review(s, cfg)
 
 
 def batch(s, cfg: Config) -> None:

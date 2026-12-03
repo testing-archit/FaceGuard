@@ -4,7 +4,8 @@ Offline face detection, tracking and redaction for images and videos.
 
 FaceGuard finds faces in a photo or short video, lets you pick which ones to
 hide, and exports a redacted copy. All processing happens locally on your CPU.
-No upload, no API key, no internet connection needed once set up.
+The main workflow works offline once set up. The optional Gemini review
+assistant uses an API key and an internet connection.
 
 ## Why
 
@@ -97,6 +98,25 @@ to its underlying equations. Change movement, lighting and image texture to
 inspect spatial/temporal gradients, the brightness-constancy residual and the
 aperture problem. It is an interactive explanation; exports continue to use
 the production tracker in `core/tracking.py`.
+
+### Optional Gemini review
+
+Set `GEMINI_API_KEY` in your environment or add it to the ignored local
+`.streamlit/secrets.toml` file as `GEMINI_API_KEY = "your-api-key"`, then restart
+FaceGuard. After detecting faces in a single photo or video, open **Gemini
+review assistant** below Export and select **Generate summary and checklist**.
+This sends aggregate counts and redaction settings to Google when clicked.
+Media, filenames, individual boxes, and face embeddings stay local. The
+assistant uses the counts to suggest what to review by eye before sharing.
+
+To ask questions by voice, choose **Connect to Gemini Live** in the same
+panel, then **Turn on microphone** and allow browser access. Gemini 3.8 Live
+receives a snapshot of the same review statistics when you connect and
+streams spoken replies with a transcript. Only microphone audio streams while
+the microphone is on. Turn it off to pause sending audio, or choose **End
+session** to disconnect. Connect again after changing the review or its settings.
+
+### Reset
 
 **Reset session** deletes the upload and every preview and export.
 
